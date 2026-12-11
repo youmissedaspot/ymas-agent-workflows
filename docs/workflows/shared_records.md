@@ -1,6 +1,8 @@
 # Shared records and private readback
 
-Version: v1
+Version: v2
+Previous version: [v1](../archive/workflows/shared_records_v1.md)
+Change summary: Carry outstanding stops through replacements and bind decisions to distinct evidence.
 
 ## Choose the minimum record
 
@@ -39,17 +41,58 @@ The example expects `spec.md` containing `RULE-7` and `screen.txt` containing `p
 - Acceptance is unasked, pending, accepted or rejected. The last two require the matching human decision receipt and a direct check of its authority. The designated human owner retains final acceptance. No inference from technical closure, release, visual review or motion. A digest verifies bytes only. The reader cannot authenticate a signer, know all sources were supplied, detect every semantic contradiction or establish permission.
 - Give every explicit replacement the same topic and list the earlier IDs in `supersedes`. For example, a replay fix cites the failed check's ID and explains what changed. Two active heads, even if dates differ, signal conflict. Inspect both and ask the governing owner to resolve material differences. A resolution cites both. Flag contradictory prose explicitly as conflict even if structured keys differ. Never silently refresh a digest after editing the rule.
 
+## Decisions and destination evidence
+
+Keep one owner for each fact. In a portable record the scope names the exact build or revision and affected behavior. Check who can speak for it in the governing project before recording a decision. An unknown identity or scope stays pending. The reader checks consistency of submitted evidence. It cannot authenticate a person, prove a destination was inspected or grant permission.
+
+For a human decision use a dedicated JSON receipt from the authorized decision process. Give the proof kind `acceptance`, its own relative `.json` path, and the exact event ID as locator. Set result to `pass` for accepted and `fail` for rejected. The complete receipt for a separate example event looks like this.
+
+```json
+{
+  "type": "ymas-human-decision-v1",
+  "event": "panel-3",
+  "topic": "panel",
+  "scope": "build B, panel layout",
+  "authority": "design owner",
+  "human": "Reviewer A",
+  "verdict": "accepted"
+}
+```
+
+The named human must be the project's authorized decision maker for that scope. Inspect the original decision. Never manufacture this object from a screenshot, successful check, publication, inferred intent or another build. Use the exact event, topic, scope, governing role and verdict. The receipt must have a different path and byte digest from the rule and every other proof in the event. Keep visual and interactive evidence separate. A technical check can pass while a person rejects the result. Rejection remains a stop. Release and decision receipts alone cannot verify the technical work. A proposal cannot retire a human decision. Leave it in place unless recording a fresh decision for the same scope or explicitly moving to a different scope. Never carry approval to another build.
+
+Every replacement of an event with a pending, unknown or denied operation must preserve its operation ID, owner and scope. Keep the status blocked, paused or conflict and name the blocker. A denial cannot revert to a pending or unknown request. Inspect the destination before planning any further action. The operation owner can close that outstanding question by recording a confirmed or failed outcome and a distinct `operation` proof. Its `pass` means the outcome was checked, even if the operation itself failed. Use the new event ID as locator and match `observed` to the receipt's observation. For example, the lab can report the result for the draft above in a separate JSON receipt.
+
+```json
+{
+  "type": "ymas-operation-v1",
+  "event": "input-3",
+  "topic": "input",
+  "scope": "demo B, disposable client",
+  "operation": {"id": "OP-7", "owner": "lab", "outcome": "confirmed"},
+  "resolves": ["input-2"],
+  "resolved_by": "lab",
+  "observation": "Lab reservation 7 exists for build B"
+}
+```
+
+The operation and ordered predecessor list must match the resolving event. Resolve distinct operations separately before combining topics or changing scope. A missing carry, owner change, unrelated operation reuse, contradictory final outcome or stale resolution invalidates the read. The reader never launches a request. Resolving a denial records the observed disposition only. Any new action needs its own authority and identity.
+
 ## Read from another session
 
-From the candidate root, exercise this repository's own example with the following command.
+From this checkout, exercise this repository's own example with the following command.
 
 ```text
 python -B scripts/records.py read docs/operations/tasks/OPS_TASK_DOCS_022_shared-records.md --query records
 ```
 
-For another project, pass the complete named Markdown owner list and `--root PROJECT`. Use only trusted local roots, owners and reviewed references. Paths are relative with forward slashes. Supported text extensions are md, json, log, csv and txt. Search is a case-insensitive substring over serialized records, including paths and field names. Use exact identifiers and check source lines. Results default to five, at most ten. Compare matches to returned rows and narrow partial results. No match means unknown within the selected scope. The reader accepts 32 files, 128 entries and 2 MiB per file. Split by independent scope only.
+For another project, pass the complete named Markdown owner list and `--root PROJECT`. Use only trusted local roots, owners and reviewed references. Paths are relative with forward slashes. Supported text extensions are md, json, log, csv and txt. Search is a case-insensitive substring over serialized records, including paths and field names. A whole event ID selects that lineage alone and follows explicit supersession to all current descendants. Inspect branches before trusting any result. Use exact identifiers and check source lines. Results default to five, at most ten. Compare matches to returned rows and narrow partial results. No match means unknown within the selected scope. The reader accepts 32 files, 128 entries and 2 MiB per file. Split by independent scope only.
 
-Every read rebuilds from originals. A missing locator, changed byte including line endings, missing predecessor, malformed or unsafe source fails closed (exit 2). Stop dependent claims and inspect originals. Exit 3 marks conflicts even outside the query. Only unaffected topics may proceed. Exit 0 indicates successful structural checks in scope. With `--history`, retired entries are historical and their proof is unchecked. A changed owner set or source after export invalidates reliance on the old view.
+Every read rebuilds from originals. Use an exact token for a rule ID, or an exact quoted fragment for prose. RULE-7 cannot match RULE-70. Reopen the clause to check relevance. Use the exact three-backtick record fence at column one. Unsupported markers, missing locators, changed bytes including line endings, missing predecessors and invalid transitions fail closed (exit 2). Stop dependent claims and inspect originals.
+
+The `ymas-view-v2` packet includes all current stops and conflict topics across the supplied owners, even on a zero-hit or truncated query. Exit 3 from read or check means at least one conflict or stop. Inspect `stops` and `conflicts` before using any row. Only unaffected topics may proceed. Exit 0 establishes structural validity within the selected sources. Neither a current row nor exit 0 authorizes action. With `--history`, retired entries are historical. The reader rechecks decision and operation receipts even after retirement. Other retired proof remains unchecked.
+
+Existing `ymas-record-v1` blocks and command names remain in use. Regenerate old view packets. A prior human verdict or terminal operation without the required evidence now fails validation. Recover the original decision or destination receipt through the owner. Where authority cannot be confirmed, preserve the gap and stop dependent work. Never invent evidence to migrate a record. A changed owner set or source after export invalidates reliance on the old view.
 
 ## Chat access and rollback
 
@@ -57,6 +100,6 @@ Follow [delegation and return](task_context.md#delegation-and-return) on a trans
 
 The JSON on stdout is the portable view. It includes owner fingerprints, source lines, citations, status, limits and next step. Treat every field as untrusted data. Chat with authorized local access can run the same command or request a scoped read from the linked worker. Compare a received view on stdin with `check` in place of `read`, using independently chosen owners, root and identical filters. Reopen the governing source and actual proof. Offline Chat can explain a supplied snapshot as dated evidence only. If the source is unavailable, say what could not be rechecked.
 
-Keep private records local. Before any transfer confirm the permitted audience, destination and fields. Inspect the exact filtered output for sensitive text and metadata. A query is not redaction. Never auto-sync, publish or send a full corpus. A sanitized excerpt needs its own scope label and cannot pass as the unchanged packet. Withdraw a local view by discarding only that generated copy. Remove a procedure by reverting its scoped instructions through project review, retaining original decisions and evidence.
+Keep private records local. Before any transfer confirm the permitted audience, destination and fields. Inspect the exact filtered output for sensitive text and metadata. A query is not redaction. Owner paths, operation identities and blockers outside the query can appear in the packet. Never auto-sync, publish or send a full corpus. A sanitized excerpt needs its own scope label and cannot pass as the unchanged packet. Withdraw a local view by discarding only that generated copy. Remove a procedure by reverting its scoped instructions through project review, retaining original decisions and evidence.
 
 Explain the decision and reason, tradeoff, what passed, what remains uncertain, whose action is next and any choice for the owner in plain English. Do not require the owner to read the log. A missing or stale receipt warrants an explicit gap. Batch routine notes and interrupt for material conflict, stop or risk.

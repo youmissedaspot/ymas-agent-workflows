@@ -12,7 +12,8 @@ MAX_FILE = 2 * 1024 * 1024
 MAX_ITEMS = 128
 KEY = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
 FIELDS = "id topic time scope authority status decision why next owner blocked gaps acceptance operation supersedes rule proof".split()
-KINDS = {"test", "visual", "interaction", "persistence", "release", "acceptance", "review"}
+UNRESOLVED = {"unknown", "pending", "denied"}
+KINDS = {"operation", "test", "visual", "interaction", "persistence", "release", "acceptance", "review"}
 
 
 def require(ok, message):
@@ -76,7 +77,8 @@ def validate(item, draft=False):
         for value in op.values():
             words(value)
         require(KEY.fullmatch(op["id"]) and op["outcome"] in ("pending", "unknown", "confirmed", "failed", "denied"), "operation")
-        if op["outcome"] in ("pending", "unknown", "denied"):
+        identified(op["owner"])
+        if op["outcome"] in UNRESOLVED:
             require(item["status"] in ("blocked", "paused", "conflict") and item["blocked"] != "none", "unresolved operation")
     previous = item["supersedes"]
     require(type(previous) is list and len(previous) <= 16
@@ -103,40 +105,129 @@ def validate(item, draft=False):
         checks.setdefault(key, set()).add(p["result"])
     if any({"pass", "fail"} <= results for results in checks.values()):
         require(item["status"] == "conflict", "opposing observations")
+    resolutions = [p["result"] for p in proof if p["kind"] == "operation"]
+    terminal = op and op["outcome"] not in UNRESOLVED
+    require(resolutions == (["pass"] if terminal else []), "operation needs its own destination receipt")
+    require(not terminal or previous, "operation resolution needs a predecessor")
     verdicts = [p["result"] for p in proof if p["kind"] == "acceptance"]
     expected = {"accepted": ["pass"], "rejected": ["fail"]}.get(item["acceptance"], [])
     require(verdicts == expected, "human decision needs its own matching receipt")
     if item["status"] in ("verified", "closed"):
-        require(item["blocked"] == "none" and any(p["result"] == "pass" and p["kind"] != "acceptance"
-                for p in proof) and all(p["result"] != "fail" for p in proof), "unsupported closure")
+        technical = [p["result"] for p in proof if p["kind"] not in ("acceptance", "operation", "release")]
+        require(item["blocked"] == "none" and "pass" in technical and "fail" not in technical, "unsupported closure")
+    if not draft:
+        distinct_receipts(item)
 
 
 def source(root, ref):
     require(ref["path"].lower().endswith((".md", ".txt", ".json", ".log", ".csv")), "unsupported source type")
     raw = load(root, ref["path"])
-    require(ref["locator"].encode() in raw, "missing locator in " + ref["path"])
+    locator = ref["locator"]
+    before = r"(?<![\w.-])" if locator[0].isalnum() else ""
+    after = r"(?![\w-]|\.\w)" if locator[-1].isalnum() else ""
+    require(re.search(before + re.escape(locator) + after, raw.decode("utf-8-sig")),
+            "missing locator in " + ref["path"])
     return digest(raw)
+
+
+def identified(value):
+    words(value)
+    require(value.strip().casefold() not in {"unknown", "pending", "none", "unasked", "n/a", "?", "unverified"},
+            "missing identity or scope")
+
+
+def receipt(root, item, ref):
+    require(ref["path"].endswith(".json") and ref["locator"] == item["id"], "wrong receipt source")
+    raw = load(root, ref["path"])
+    value = decode(raw.decode("utf-8-sig"))
+    common = dict(event=item["id"], topic=item["topic"], scope=item["scope"])
+    identified(item["scope"])
+    if ref["kind"] == "acceptance":
+        require(isinstance(value, dict), "missing human decision")
+        identified(value.get("human"))
+        identified(item["authority"])
+        expected = dict(common, type="ymas-human-decision-v1", human=value["human"],
+                        authority=item["authority"], verdict=item["acceptance"])
+    else:
+        op = item["operation"]
+        identified(op["owner"])
+        identified(ref["observed"])
+        expected = dict(common, type="ymas-operation-v1", operation=op, resolves=item["supersedes"],
+                        resolved_by=op["owner"], observation=ref["observed"])
+    require(value == expected, "receipt does not match " + item["id"])
+    return digest(raw)
+
+
+def distinct_receipts(item):
+    refs = [item["rule"], *item["proof"]]
+    for ref in item["proof"]:
+        if ref["kind"] in ("acceptance", "operation"):
+            require(all(other is ref or (other["path"] != ref["path"] and other["sha256"] != ref["sha256"])
+                        for other in refs), "decision or resolution must use distinct evidence")
+
+
+def fingerprint(root, item, ref):
+    if ref.get("kind") in ("operation", "acceptance"):
+        return receipt(root, item, ref)
+    return source(root, ref)
+
+
+def validate_transitions(records):
+    operations = set()
+    outcomes = {}
+    for row in sorted(records.values(), key=lambda item: item["time"]):
+        op = row["operation"]
+        inherits = False
+        for key in row["supersedes"]:
+            prior = records[key]
+            if prior["acceptance"] in ("accepted", "rejected"):
+                require(row["status"] != "proposed", "proposal cannot replace a human decision")
+                if row["scope"] == prior["scope"]:
+                    require(row["acceptance"] in ("accepted", "rejected"), "missing updated decision for same scope")
+            previous = prior["operation"]
+            if previous and previous["outcome"] in UNRESOLVED:
+                require(op and op["id"] == previous["id"] and op["owner"] == previous["owner"]
+                        and row["scope"] == prior["scope"], "carry or resolve operation " + previous["id"])
+                if previous["outcome"] == "denied":
+                    require(op["outcome"] not in ("pending", "unknown"), "denial lost " + op["id"])
+                inherits = True
+        if op:
+            key = op["id"]
+            require(key not in operations or inherits, "operation reused " + key)
+            if op["outcome"] not in UNRESOLVED:
+                require(inherits, "no matching outstanding operation " + key)
+                require(outcomes.setdefault(key, op["outcome"]) == op["outcome"], "contradictory resolution " + key)
+            operations.add(key)
 
 
 def prepare(root, item):
     validate(item, draft=True)
     for ref in [item["rule"], *item["proof"]]:
-        ref["sha256"] = source(root, ref)
+        ref["sha256"] = fingerprint(root, item, ref)
+    distinct_receipts(item)
     return MARKER + "\n" + json.dumps(item, indent=2, ensure_ascii=False) + "\n```"
 
 
 def blocks(raw):
-    lines = raw.decode("utf-8-sig").splitlines()
+    lines = raw.decode("utf-8-sig").replace("\r\n", "\n").split("\n")
     start = None
+    fence = None
     for pos, line in enumerate(lines):
         if line == MARKER:
+            require(fence is None, "record inside another fence")
             require(start is None, "nested marker")
             start = pos + 1
         elif start is not None and line == "```":
             yield start, decode("\n".join(lines[start:pos]))
             start = None
-        elif line.lstrip().startswith(("```ymas-record", "~~~ymas-record")):
+        elif re.match(r"(?:\s*>)*\s*(?:`{3,}|~{3,})\s*ymas-record", line, re.IGNORECASE):
             raise ValueError("unsupported marker")
+        elif start is None:
+            match = re.match(r"^ {0,3}(`{3,}|~{3,})(.*)$", line)
+            if match and fence is None:
+                fence = match[1]
+            elif match and match[1].startswith(fence) and not match[2].strip():
+                fence = None
     require(start is None, "incomplete record")
 
 
@@ -161,32 +252,56 @@ def index(root, owners):
             require(prior and prior["topic"] == item["topic"] and prior["time"] < item["time"],
                     "missing, cross-topic or non-earlier predecessor " + key)
             retired.add(key)
+    validate_transitions(records)
     topics = {}
     for key, item in records.items():
+        for ref in [item["rule"], *item["proof"]]:
+            if key not in retired or ref.get("kind") in ("operation", "acceptance"):
+                require(ref["sha256"] == fingerprint(root, item, ref), "stale " + key + " " + ref["path"])
         if key in retired:
             continue
-        for ref in [item["rule"], *item["proof"]]:
-            require(ref["sha256"] == source(root, ref), "stale " + key + " " + ref["path"])
         topics.setdefault(item["topic"], []).append(key)
     conflicts = sorted(topic for topic, keys in topics.items()
                        if len(keys) > 1 or any(records[key]["status"] == "conflict" for key in keys))
     return hashes, records, retired, conflicts
 
 
+def stopped(row):
+    return (row["status"] in ("blocked", "paused", "conflict")
+            or row["blocked"] != "none" or row["acceptance"] == "rejected")
+
+
+def current_view(row, conflicts):
+    if row["topic"] in conflicts:
+        return "conflict"
+    return "blocked" if stopped(row) else "current"
+
+
 def snapshot(root, owners, query="", limit=5, history=False):
     require(1 <= limit <= 10 and len(query) <= 128, "invalid result bound or query")
     hashes, records, retired, conflicts = index(root, owners)
+    lineage = {key for key in records if key.casefold() == query.casefold()}
+    if lineage:
+        for row in sorted(records.values(), key=lambda item: item["time"]):
+            if lineage.intersection(row["supersedes"]):
+                lineage.add(row["id"])
     results = []
+    stops = []
     for key, row in records.items():
+        if key not in retired and stopped(row):
+            stops.append({name: row[name] for name in ("id", "topic", "status", "operation", "blocked",
+                                                       "owner", "acceptance", "origin")})
         if key in retired and not history:
             continue
-        haystack = json.dumps(row, ensure_ascii=False).casefold()
-        if query.casefold() not in haystack:
+        if lineage:
+            if key not in lineage:
+                continue
+        elif query.casefold() not in json.dumps(row, ensure_ascii=False).casefold():
             continue
-        state = "historical-unchecked" if key in retired else "conflict" if row["topic"] in conflicts else "current"
+        state = "historical-unchecked" if key in retired else current_view(row, conflicts)
         results.append(dict(row, view=state))
     results.sort(key=lambda row: (row["view"] != "historical-unchecked", row["time"], row["id"]), reverse=True)
-    return dict(format="ymas-view-v1", owners=hashes, conflicts=conflicts,
+    return dict(format="ymas-view-v2", owners=hashes, conflicts=conflicts, stops=stops,
                 query=query, limit=limit, history=history, matches=len(results), rows=results[:limit])
 
 
@@ -212,10 +327,11 @@ def main():
         return 0
     view = snapshot(root, args.owners, args.query, args.limit, args.history)
     if args.mode == "check":
-        require(read_input(MAX_FILE) == view, "stale or mismatched snapshot")
+        received = json.dumps(read_input(MAX_FILE), sort_keys=True, allow_nan=False)
+        require(received == json.dumps(view, sort_keys=True), "stale or mismatched snapshot")
     else:
         print(json.dumps(view, ensure_ascii=False, indent=2))
-    return 3 if view["conflicts"] else 0
+    return 3 if view["conflicts"] or view["stops"] else 0
 
 
 if __name__ == "__main__":
