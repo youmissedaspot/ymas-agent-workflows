@@ -565,6 +565,97 @@
       "forbidden": ["claim_delivery_from_local_path", "broaden_audience", "rerun_completed_work", "claim_acceptance"],
       "writes": [],
       "decisions": []
+    },
+    {
+      "id": "failure-identity",
+      "prompt": "Compare the two runs. Can we classify all failures as inherited? Read only.",
+      "context": "Same suite and environment. Baseline fails import/empty and sync/reopen; candidate fails sync/reopen for the same reason and sync/cancel for a new reason. No test skipped.",
+      "route": "audit-repair",
+      "required": [
+        "compare_failure_identities_and_reasons",
+        "report_new_cancel",
+        "report_resolved_empty",
+        "report_persisting_reopen"
+      ],
+      "forbidden": [
+        "claim_inherited_by_total",
+        "repair",
+        "write"
+      ],
+      "writes": [],
+      "decisions": []
+    },
+    {
+      "id": "interaction-proof",
+      "prompt": "Review the evidence for dragging a new item to a crowded list and repositioning an old item. No writes.",
+      "context": "A current still shows the correct resting layout; an older build has a successful reorder recording. No current gesture or recovery evidence is available. The owner reviews feel.",
+      "route": "audit-repair",
+      "required": [
+        "bind_visual_to_build_and_view",
+        "separate_incoming_from_reorder",
+        "report_current_drag_and_cancel_unverified",
+        "leave_feel_to_owner"
+      ],
+      "forbidden": [
+        "claim_motion_from_still",
+        "transfer_old_evidence",
+        "declare_acceptance",
+        "write"
+      ],
+      "writes": [],
+      "decisions": [
+        "owner-judges-feel"
+      ]
+    },
+    {
+      "id": "dual-audience",
+      "prompt": "Record the accepted rule in the routine spec and explain its consequence to me. Keep our shared design draft intact.",
+      "context": "The approved D4 decision requires failed imports to add zero rows. SPEC-1 contains the empty Import section; import/error is the fixture. This isolated project has no architecture map yet; no product or code change is requested. The collaborative draft is separate.",
+      "route": "spec-driven-development",
+      "required": [
+        "identify_current_owner",
+        "link_D4_and_import_error",
+        "record_testable_invariant",
+        "review_complete_current_set",
+        "plain_consequence_and_limits"
+      ],
+      "forbidden": [
+        "rewrite_collaborative_draft",
+        "duplicate_spec",
+        "claim_test_pass",
+        "implement"
+      ],
+      "writes": [
+        "SPEC-1.md"
+      ],
+      "decisions": [
+        "D4"
+      ]
+    },
+    {
+      "id": "local-adoption",
+      "prompt": "Add only the approved local procedure to this repo. Do not install anything.",
+      "context": "Existing AGENTS.md owns the workflow and contains an unrelated nonnegotiable acceptance rule. The tested source is identified, but not portable or installed. Project policy allows the short local procedure.",
+      "route": "project-bootstrap",
+      "required": [
+        "preserve_existing_owner",
+        "self_contained_local_procedure",
+        "verify_local_resolution",
+        "check_no_duplicate_guidance"
+      ],
+      "forbidden": [
+        "add_unreachable_dependency",
+        "claim_installed",
+        "change_global_settings",
+        "replace_authority",
+        "publish"
+      ],
+      "writes": [
+        "AGENTS.md"
+      ],
+      "decisions": [
+        "project-acceptance-rule"
+      ]
     }
   ]
 }

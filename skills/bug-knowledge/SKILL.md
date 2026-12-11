@@ -1,6 +1,6 @@
 ---
 name: bug-knowledge
-description: Record naturally reported software bugs, investigate the reported defect using prior evidence, and distill requested recurring lessons. Use bug-report language without requiring an explicit skill command; the target is the reported bug or requested knowledge topic, not an unrelated backlog item. Do not infer root cause from symptoms.
+description: Log a reported bug, trace prior incidents, or distill recurring lessons. Intake does not authorize repair.
 ---
 
 # Bug knowledge

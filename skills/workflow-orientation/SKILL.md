@@ -1,6 +1,6 @@
 ---
 name: workflow-orientation
-description: Explain how to begin or resume work with YMAS when a user asks how the workflow works or where to start. Orientation only; do not execute development or replace an actual work request with onboarding.
+description: Explain where to start or resume with YMAS. Orientation only, not task execution.
 ---
 
 # Getting started with YMAS

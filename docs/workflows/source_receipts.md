@@ -1,6 +1,8 @@
 # Source and integration receipts
 
-Version: v1
+Version: v1.1
+Previous version: [v1](../archive/workflows/source_receipts_v1.md)
+Change summary: Add a read-only comparison of an existing installation to a clean source.
 
 Use one detailed evidence receipt for a consequential candidate under the repository's
 established integration process. An existing equivalent receipt is sufficient. This
@@ -15,6 +17,17 @@ raw SHA256 per path, aggregate digest, source commit/tree and manifest version. 
 every inventory path with installed bytes in read-only inspection; report extra runtime
 files separately and missing/different paths explicitly. Do not refresh a cache to prove
 the source of its previous contents. Line-ending differences count as different bytes.
+
+Use `python -B scripts/check_receipt.py inventory --repo . --compare-install <package-directory>`
+from a clean trusted checkout (Python 3.12+ on Windows for junction detection). Select only the exact approved installed package
+directory, never a whole home or cache. Compare against a checkout on the same
+platform with the intended line endings. The optional comparison reads files,
+does not run the installed package, and reports missing, different and extra paths.
+An extra untracked file, unreadable tree or link prevents a clean match. Inspect
+discrepancies; do not delete extras or refresh a cache as part of this check.
+Exit 0 means the file set and bytes matched at inspection time. Exit 1 indicates
+a mismatch and exit 2 an invalid comparison. Neither package identity nor a
+successful discovery check proves that a model chose or followed a workflow.
 
 Receipt states are **draft**, **ready**, **blocked**, **superseded**, and **integrated**.
 A new finding, denied action, changed source/base or stale review makes readiness require

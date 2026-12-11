@@ -1,0 +1,1 @@
+REOPEN-7: Preserve item identity on reopen. Cancel leaves the original item unchanged.

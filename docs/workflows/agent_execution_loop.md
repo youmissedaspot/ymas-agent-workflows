@@ -1,18 +1,43 @@
 # Agent execution loop
 
-Version: v2.3
-Previous version: [v2.2](../archive/workflows/agent_execution_loop_v2dot2.md)
-Change summary: Apply the no-code-comments rule and preserve reasoning in specification owners during implementation and verification.
+Version: v2.5
+Previous version: [v2.4](../archive/workflows/agent_execution_loop_v2dot4.md)
+Change summary: Route material transitions through one shared record.
 
-Apply this loop to substantive development work even when the user states only the desired outcome. The loop governs progress; `INDEX.md` governs which files to retrieve. Follow the adopting repository's own instructions and product authority.
+For substantive work, plan, implement, then test each bounded change before moving on. The adopting project's authority and required checks take precedence. A requested review is not permission to repair, integrate or publish.
 
-For code changes, apply the [no-code-comments rule](../rules/code_comments.md) during implementation and verification. Preserve necessary reasoning in the relevant specification owner and report unresolved notice or directive conflicts.
+## Choose the smallest sufficient plan
 
-1. **Orient and route.** Read the repository's `AGENTS.md` or equivalent, then this package's `INDEX.md` and any local index. Load only the applicable skill and supporting references. Resolve material same-name contract ambiguity using the user/repository-selected qualified package; see [task context](task_context.md#roles-and-selected-contracts).
-2. **Establish authority and inspect.** Identify current governing requirements and operational context. Use an adopted [Feature Map](feature_maps.md) to locate relevant clauses, entrypoints, dependencies and scenarios; verify its provenance and inspect original sources. Inspect affected implementation and tests before code changes; investigate relevant history when a behavior's purpose is unclear. Distinguish authority from evidence and inference.
-3. **Check understanding and plan when warranted.** Before substantial specification, architecture or implementation, give the concise [Understanding Check](human_understanding.md#understanding-check) after inspecting relevant authority. Demonstrate the requested problem, affected behavior, constraints and unresolved questions before proposing implementation; trivial explicitly authorized work remains proportional. Use or create a bounded plan for work whose complexity needs one. Resolve scope and integration constraints before writes. Keep [compact task context](task_context.md) where a handoff or interruption warrants it; preserve authority, cross-system dependencies, latest steering, accepted decisions and known stops.
-4. **Execute and verify.** Make the smallest valid change, run its relevant verification, and record the observed result. If implementation exposes a meaningful [architecture discrepancy](specification_driven_development.md#architecture-discrepancy), stop expansion and return to the smallest affected planning/specification layer immediately; passing tests or fewer than three failures do not waive that boundary. If verification fails, identify the smallest failed unit, expected and observed behavior, evidence, and permitted repair scope; repair that unit and rerun verification. Do not disturb correct neighboring work. Use [boundary verification](verification_boundaries.md) for affected-caller lifecycles, valid fixtures and promotion of repeated nontrivial verification into maintained tools. Stop a known blocker or denied action immediately; do not retry or reroute it. Record failed units and cause classes. After three failed attempts on the same unit, stop local patching and reassess specification interpretation, decomposition, authority or ownership, architecture, and strategy before another attempt.
-5. **Update and reassess.** Update durable project knowledge when its adopted workflow requires it. Relevant feature, controllability or dependency changes trigger scoped map/tool maintenance and freshness inspection; do not regenerate unrelated knowledge mechanically. Check whether verification, documentation, project memory, cleanup, integration, or any requested work remains. If so, repeat with fresh state; an implementation step alone does not establish completion. Bind tests/review to the exact [source receipt](source_receipts.md); reconcile a material integration with current state/next deltas rather than copying evidence. Technical verification and project-owned human acceptance remain separate.
-6. **Finish accurately.** Stop when the requested goal and required checks are complete, or when a genuine blocker or decision boundary prevents progress. Explain changes and their consequences in readable plain English, using [human explanation and editorial judgment](human_understanding.md). Report evidence, verification, remaining work, and any decision needed without claiming unverified success.
+Read the repository instructions and local and package indexes. Load only applicable contracts. Resolve [same-name ambiguity](task_context.md#roles-and-selected-contracts). Inspect governing clauses, current state, affected callers, implementation and tests. Use a fresh [Feature Map](feature_maps.md) for discovery, never instead of original sources. Consult history when intent is unclear.
 
-Surface a decision if current authority is silent on a consequential product rule, authoritative sources conflict, materially different architectures or product behaviors require a choice, or an action crosses a user-controlled approval boundary. Make routine technical choices supported by established authority without interrupting the loop. Do not invent product rules, repeat without progress, or treat a failed check as success.
+- **Settled, isolated change:** name the outcome and the smallest check that could disprove it. Use the existing task. A corrected label needs the correct text in its actual view, not a new specification or another reviewer unless required.
+- **Shared behavior, persistence or material UI work:** identify the affected boundary and one working neighbor to preserve. Plan the original reproduction, its negative or recovery case and the actual entrypoint. Expand verification with the risk.
+- **Unresolved consequential choice:** identify who owns the conflicting rule or materially different behavior or architecture. Stop dependent work, route to the [specification workflow](specification_driven_development.md) and continue only independent authorized work. Preserve required full-set reviews.
+
+After inspection and before proposing substantial work, give one plain [Understanding Check](human_understanding.md#understanding-check) covering the problem, affected behavior, authority, constraints and genuine unknowns. Do not turn it into another approval gate. Resolve integration boundaries before writes.
+
+## One brief when needed
+
+When a decision, owner, blocker or material result changes, use the [shared record](shared_records.md) in the existing owner. Read current sources before resuming. A routine step needs no separate log.
+
+Reuse the current task or [resume context](task_context.md). Link the owning rule and evidence once. No new file or fixed format is required. For example:
+
+> Fix [observed failure] so [outcome]. Preserve [neighbor or exclusion]. Verify via [entrypoint, expected observation and recovery]. [Decision owner or stop condition if needed.]
+
+Batch unrelated notes for the next pass. Honor a stop immediately; reassess material steering, conflict or risk before continuing. At interruption retain the source, partial work, pending operations, failed unit and count, known stops, acceptance owner and next authorized action. On resume check live state and operation identity before retrying anything.
+
+## Implement within bounds
+
+Make the smallest valid change. Apply the [no-code-comments rule](../rules/code_comments.md) and its verification check. Keep reasoning in specification owners and surface unresolved notices or directives. A material [architecture discrepancy](specification_driven_development.md#architecture-discrepancy) goes back to its owner immediately, even with passing tests.
+
+## Verify the claim
+
+Run required checks and record observations against the exact source. Use [boundary verification](verification_boundaries.md) for actual callers, lifecycle, fixtures and maintained tools.
+
+- For a visual change, record build, view, verdict (pass, fail or not reviewed) and one observable reason. Missing or stale evidence is not a pass. For motion or interaction, exercise the gesture and its recovery in the actual client. A still cannot prove responsiveness. Verify saved state and downstream effects separately when relevant.
+- When comparing failures, align the target, environment and selection; compare test identities and failure reasons, including skipped or unrun coverage. Report new, changed, resolved and persisting failures. Matching counts alone cannot establish inheritance. If evidence is missing, report unknown.
+- On failure, retain expected versus observed, cause class, evidence, scope and attempt count. Repair only the failed unit if authorized, then rerun the original check and protect working neighbors. Never retry or reroute a known blocker or denial. After three failed repairs of the same unit, stop patching. Seek a fresh review of evidence, authority, decomposition, ownership and architecture; require a materially different plan before another attempt.
+
+## Close once
+
+Use [agent-facing contracts and owner summaries](human_understanding.md#choose-the-reader). Update affected durable owners, maps and tools; check freshness and remaining obligations. Bind consequential review and integration to one [source receipt](source_receipts.md); reconcile current state and next deltas after integration. Repeat with fresh state until required work is complete or blocked. Report the change and consequence, what was actually observed, any limit or decision and who acts next. Separate technical verification, visual review, release and human acceptance.

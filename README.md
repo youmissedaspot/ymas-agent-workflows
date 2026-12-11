@@ -6,9 +6,31 @@ The harness uses skills to select and run workflows, operating guides to hold re
 
 Keep always-on `AGENTS.md` instructions short and load detailed procedures through the relevant skills. The adopting repository governs its own product, architecture, specifications and authority hierarchy.
 
+## What changed in 0.6.0
+
+Keep a decision, its reason, the evidence and the next owner in one existing task or handoff. The optional [shared-record reader](docs/workflows/shared_records.md) builds a private JSON view on demand. A fresh reader can trace a claim to its governing rule, see what remains blocked and check whether the cited bytes have changed.
+
+**Light use.** For a settled, reversible fix, state the desired outcome and make the smallest check that could disprove it. Verify a corrected label in the actual view. Keep the result in the task.
+
+**Standard use.** When decisions, ownership, blockers or meaningful proof change, record a stable topic and event ID, UTC time, scope, authority, status, reason, superseded IDs, source revision, evidence, gaps and next action. For shared state or hard-to-reverse changes, test affected callers, recovery and a working neighbor. Keep technical proof, visual review, real interaction, delivery and human acceptance separate.
+
+### Try the reader
+
+From the root of this candidate checkout, run the following with Python 3.12 or newer. The synthetic example uses only the standard library.
+
+```sh
+python -B scripts/records.py read handoff.md --root docs/examples/records --query reopen
+```
+
+Expect one current row, `reopen-2`. In build B the same item reopened twice. Cancellation remains untested, the client reviewer owns that check and acceptance is pending. Inspect the [handoff](docs/examples/records/handoff.md), [rule](docs/examples/records/spec.txt) and [proof](docs/examples/records/proof.txt). Add `--history` to include the superseded observation. In a disposable copy, edit the proof and rerun. The reader exits with status 2 on stale evidence. Conflicting current claims give status 3.
+
+For a real handoff, name all relevant owner files. Use `prepare` to fingerprint a reviewed draft and `check` to compare an exported view against the same local sources. Hashes check identity. The project's accepted sources and decision owners determine truth. Treat a view shared through an authorized channel as a dated snapshot. No background sync, automatic cross-device access or cloud indexing is provided. Optional graph traversal remains a [test experiment](scripts/test_records.py). Direct lookup answered the same synthetic questions.
+
+**Candidate status.** The branch and tag identify source for review. The marketplace follows the default branch. A tag does not install the plugin, enable discovery, adopt a project policy or establish acceptance. Use the [adoption guide](docs/workflows/repository_adoption.md) for an authorized local procedure, preserving existing project rules and working records.
+
 ## Work normally
 
-Install YMAS once, then tell the agent what you need. You do not need to memorize skill names, document families, IDs, or filing rules for ordinary work in a repository that uses YMAS.
+Use the approved project procedure or an available plugin, then tell the agent what you need. You do not need to memorize skill names, document families, IDs, or filing rules for ordinary work in a repository that uses YMAS.
 
 - "I found a bug. Log it."
 - "Audit the authentication flow against the spec."
@@ -17,7 +39,7 @@ Install YMAS once, then tell the agent what you need. You do not need to memoriz
 
 Codex can select a skill from its description. Selection depends on the client, enabled skills and conversation, so some requests need an explicit workflow name. The agent records work under the repository's adopted instructions. See the [official skill guidance](https://developers.openai.com/plugins/build/skills).
 
-Installing the plugin makes its workflows available and leaves repository files unchanged. For an existing project, ask "Evaluate this repository's documentation and how it fits YMAS" for an assessment without changes. When ready to adopt it, ask "Consolidate this repository's documentation into YMAS, preserving its history." For a new project, ask the agent to establish a documentation foundation. The agent adapts it to existing rules and keeps always-on instructions short.
+Installing the plugin makes its workflows available and leaves repository files unchanged. For an existing project, ask "Evaluate this repository's documentation and how it fits YMAS" for an assessment without changes. When ready, ask "Adopt only the missing procedures in this project’s existing guidance." For a new project, ask the agent to establish a documentation foundation. The agent adapts it to existing rules and keeps always-on instructions short.
 
 ## Begin or resume a project
 
@@ -45,13 +67,11 @@ Examples: “I have an idea for an economic simulation”; “Help me figure out
 | `audit-repair` | Audit or repair the target you named or established in conversation. Without a target it asks for one; it cannot pick work from repository state. |
 | `bug-knowledge` | Log natural-language bug reports, investigate prior failures, and distill recurring lessons into engineering references. |
 
-[`plugin.json`](plugin.json) declares the portable package. Candidate `0.5.3` has nine `skills/<name>/SKILL.md` entrypoints and a repository [marketplace catalog](.agents/plugins/marketplace.json). Each skill keeps its templates nearby. [`AGENTS.md`](AGENTS.md) and the [documentation standard](docs/OPS_WORKFLOW_001_documentation_standard.md) govern this repository only.
+[`plugin.json`](plugin.json) declares the portable package. Candidate `0.6.0` has nine `skills/<name>/SKILL.md` entrypoints and a repository [marketplace catalog](.agents/plugins/marketplace.json). Each skill keeps its templates nearby. [`AGENTS.md`](AGENTS.md) and the [documentation standard](docs/OPS_WORKFLOW_001_documentation_standard.md) govern this repository only.
 
-The `0.5.3` candidate clarifies [delegation and return](docs/workflows/task_context.md#delegation-and-return):
-the coordinator reconciles returned work with the current request, evidence and next owner.
-It distinguishes task setup, execution, verification, recipient access and human acceptance,
-with four neutral regression cases. See the [task record](docs/operations/tasks/OPS_TASK_DOCS_020_delegated-work-closeout.md)
-for evidence and limits. This is a branch candidate, not an installed release.
+The [delegation and return guide](docs/workflows/task_context.md#delegation-and-return) covers changed instructions, unreachable executors, setup without delivery and recipient access. See the [earlier handoff record](docs/operations/tasks/OPS_TASK_DOCS_020_delegated-work-closeout.md) and [combined evidence](docs/operations/tasks/OPS_TASK_DOCS_022_shared-records.md).
+
+The [shared record](docs/workflows/shared_records.md) adds a local reader for decisions, evidence and next actions. This candidate builds on the earlier work that shortens skill discovery and the [index](INDEX.md). The [execution loop](docs/workflows/agent_execution_loop.md) distinguishes a settled edit from a shared change or an unresolved decision. Reuse one [handoff](docs/workflows/agent_execution_loop.md#one-brief-when-needed); do not duplicate it across reports. The [task record](docs/operations/tasks/OPS_TASK_DOCS_021_bounded-handoffs.md) describes the trial and its limits.
 
 The `0.5.2` workflow update adopts the [no-code-comments rule](docs/rules/code_comments.md),
 routes implementation and repair through its verification check, and gives explanations
@@ -70,7 +90,7 @@ for the `0.5.1` candidate's scope and remaining gates.
 
 ## Install in Codex
 
-The repository is a Git-backed marketplace with one plugin entry. Marketplace registration makes the package discoverable; installing the plugin is a separate step.
+These steps use the default branch. Verify the version you receive before relying on candidate features. The repository is a Git-backed marketplace with one plugin entry. Marketplace registration makes the package discoverable; installing the plugin is a separate step.
 
 You need Git on `PATH`, network access to GitHub, and a Codex CLI with plugin commands. Check `git --version` before starting. The npm installation route below also requires Node.js and npm (`node --version` and `npm --version`). The public repository does not require collaborator access. You do not need to clone it, install Python, or configure an MCP server to use the plugin. Normal Codex sign-in is needed to use workflows in a model session.
 
@@ -103,11 +123,11 @@ You need Git on `PATH`, network access to GitHub, and a Codex CLI with plugin co
 
    Confirm `installed, enabled`. Alternatively, after registration, use the app's Plugins Directory, select **YouMissedASpot Workflows**, and install **ymas-agent-workflows**, or use `/plugins` in a supported CLI.
 
-4. Start a new chat after installation or refresh. For candidate `0.5.3`, confirm all nine skills in the table above are available with the `ymas-agent-workflows:` prefix. Use the plugin-qualified name when a standalone skill has the same name; existing standalone skills do not need to be removed.
+4. Start a new chat after installation or refresh. For candidate `0.6.0`, confirm all nine skills in the table above are available with the `ymas-agent-workflows:` prefix. Use the plugin-qualified name when a standalone skill has the same name; existing standalone skills do not need to be removed.
 
    `0.4.0` and the retained `0.4.1` checkpoint have eight entrypoints and exclude `like-im-5`. `0.3.0` has six skills and excludes orientation and worksheet; `0.2.0` has four and also excludes evaluation/consolidation. A version and skill-name match alone does not identify installed bytes.
 
-   `0.5.0` was integrated through [PR14](https://github.com/youmissedaspot/ymas-agent-workflows/pull/14). Its [main-source CI](https://github.com/youmissedaspot/ymas-agent-workflows/actions/runs/37479242824) records package and installation checks for that source; it does not establish authenticated client discovery or validate this candidate. `0.5.1` was subsequently integrated through [PR15](https://github.com/youmissedaspot/ymas-agent-workflows/pull/15). Candidate `0.5.3` needs its own required checks and authenticated discovery. Refresh the normal installation only after authorized, verified integration and release.
+   `0.5.0` was integrated through [PR14](https://github.com/youmissedaspot/ymas-agent-workflows/pull/14). Its [main-source CI](https://github.com/youmissedaspot/ymas-agent-workflows/actions/runs/37479242824) records package and installation checks for that source; it does not establish authenticated client discovery or validate this candidate. `0.5.1` was subsequently integrated through [PR15](https://github.com/youmissedaspot/ymas-agent-workflows/pull/15). `0.5.2` was integrated through [PR16](https://github.com/youmissedaspot/ymas-agent-workflows/pull/16). Candidate `0.6.0` needs its own required checks and authenticated discovery. Refresh the normal installation only after authorized, verified integration and release.
 
    For a discovery-only check, ask: "From your available skills, list the ymas-agent-workflows plugin skills and their installed paths. Do not execute a workflow or modify files." Successful installation means both an installed/enabled listing and discovery in the client where you intend to use the workflows.
 
