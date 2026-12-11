@@ -1,6 +1,6 @@
 ---
 name: documentation-consolidation
-description: Migrate or consolidate the current repository's existing documentation into an adapted YMAS workflow when the user requests it. Bare invocation authorizes preserve-mode consolidation of the current repository; cleanup requires explicit intent. Do not infer deletion permission or authority from apparent duplication.
+description: Migrate existing docs into YMAS on request. Default to preservation; cleanup requires explicit intent.
 ---
 
 # Documentation consolidation

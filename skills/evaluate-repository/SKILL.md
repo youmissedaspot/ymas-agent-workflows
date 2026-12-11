@@ -1,6 +1,6 @@
 ---
 name: evaluate-repository
-description: Assess the current repository's documentation, authority, agent instructions, and fit with YMAS without changing files. Use for repository evaluations or adoption assessments; bare invocation targets the current repository. Do not infer migration permission or product authority from repository state.
+description: Assess current repository documentation, authority and YMAS fit without edits or migration.
 ---
 
 # Evaluate repository

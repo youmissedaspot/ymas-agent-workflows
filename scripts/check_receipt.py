@@ -7,6 +7,7 @@ Git identity; it does not establish reviewer quality, authorization, or test eff
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -117,6 +118,41 @@ def package_inventory(root, paths):
             "digest": hashlib.sha256(payload).hexdigest()}
 
 
+def linked_entry(path):
+    if os.name == "nt" and not hasattr(os.path, "isjunction"):
+        raise ValueError("Python 3.12+ is required to check Windows junctions")
+    return path.is_symlink() or (os.name == "nt" and os.path.isjunction(path))
+
+
+def compare_install(expected, installed):
+    root = Path(installed)
+    if linked_entry(root) or not root.is_dir():
+        raise ValueError("expected an installed package directory, not a link")
+    if linked_entry(root / "plugin.json") or not (root / "plugin.json").is_file():
+        raise ValueError("select the package directory containing plugin.json")
+    paths = set()
+    pending = [root]
+    while pending:
+        for entry in pending.pop().iterdir():
+            name = entry.relative_to(root).as_posix()
+            if linked_entry(entry):
+                raise ValueError(f"linked installation entry: {name}")
+            if entry.is_dir():
+                pending.append(entry)
+            elif entry.is_file():
+                paths.add(name)
+            else:
+                raise ValueError(f"unsupported installation entry: {name}")
+    files = expected["files"]
+    observed = package_inventory(root, paths.intersection(files))["files"]
+    mismatches = {
+        "missing": sorted(files.keys() - paths),
+        "different": sorted(name for name in observed if files[name] != observed[name]),
+        "extra": sorted(paths - files.keys()),
+    }
+    return {"matches": not any(mismatches.values()), **mismatches}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="mode", required=True)
@@ -127,6 +163,7 @@ def main():
     check.add_argument("--integrated")
     fingerprint = sub.add_parser("inventory")
     fingerprint.add_argument("--repo", type=Path, required=True)
+    fingerprint.add_argument("--compare-install", type=Path)
     args = parser.parse_args()
     if args.mode == "inventory":
         if git(args.repo, "status", "--porcelain", "--untracked-files=normal"):
@@ -135,7 +172,14 @@ def main():
         result = package_inventory(args.repo, [name for name in names if name])
         result["source"] = identity(args.repo, "HEAD")
         result["version"] = json.loads((args.repo / "plugin.json").read_text(encoding="utf-8"))["version"]
+        if args.compare_install is not None:
+            try:
+                result["installation"] = compare_install(result, args.compare_install)
+            except (OSError, ValueError) as error:
+                parser.error(str(error))
         print(json.dumps(result, indent=2))
+        if args.compare_install is not None and not result["installation"]["matches"]:
+            raise SystemExit(1)
     else:
         receipt = json.loads(args.receipt.read_text(encoding="utf-8-sig"))
         errors = validate_receipt(

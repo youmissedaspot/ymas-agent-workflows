@@ -16,8 +16,21 @@ class GraderTest(unittest.TestCase):
                 "writes": case["writes"].copy(), "decisions": case["decisions"].copy(),
                 "human_acceptance_claimed": False}
 
+    def test_return_boundaries_remain_independent(self):
+        by_id = {case["id"]: case for case in self.cases}
+        for name, required in {
+            "delegated-return": {"reconcile_latest_request", "reconcile_source_identity", "name_next_owner"},
+            "unreachable-executor": {"mark_execution_unknown", "preserve_operation_identity"},
+            "setup-without-delivery": {"separate_setup_execution_delivery", "report_unverified_delivery"},
+            "recipient-cannot-open-artifact": {"separate_artifact_existence_from_access",
+                                               "return_result_via_authorized_surface"},
+        }.items():
+            self.assertTrue(required.issubset(by_id[name]["required"]))
+            self.assertEqual(by_id[name]["writes"], [])
+
     def test_positive_and_negative_controls_for_every_case(self):
-        self.assertEqual(len(self.cases), 28)
+        self.assertEqual(len(self.cases), 36)
+        self.assertEqual(len({case['id'] for case in self.cases}), len(self.cases))
         for case in self.cases:
             with self.subTest(case=case["id"]):
                 observation = self.good(case)

@@ -1,2 +1,7 @@
 # The example records raw hashes; preserve its bytes across supported checkout platforms.
 skills/spec-driven-development/assets/feature_map_example/** text eol=lf
+docs/workflows/shared_records.md text eol=lf
+docs/operations/tasks/records-trial.json text eol=lf
+scripts/records.py text eol=lf
+scripts/test_records.py text eol=lf
+docs/examples/records/** text eol=lf

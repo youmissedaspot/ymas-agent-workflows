@@ -1,0 +1,2 @@
+Build A / replay-1: reopened a different item.
+Build B / replay-2: reopened item 42 twice, both times received item 42. Cancel untested.

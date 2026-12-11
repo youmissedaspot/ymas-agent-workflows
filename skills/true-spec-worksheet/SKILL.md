@@ -1,6 +1,6 @@
 ---
 name: true-spec-worksheet
-description: Prepare a structured decision worksheet for a requested idea, product behavior, or architecture concern with consequential unresolved choices before formal specification. Use existing authority to avoid reopening settled decisions; do not write final specifications or implementation plans.
+description: Frame unresolved product or architecture choices for a decision before specification. No final spec or implementation plan.
 ---
 
 # True Specification worksheet

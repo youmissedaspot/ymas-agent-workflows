@@ -1,11 +1,41 @@
 # Human understanding and readable documentation
 
-Version: v1
+Version: v1.1
+Previous version: [v1](../archive/workflows/human_understanding_v1.md)
+Change summary: Separate agent-facing contracts from collaborative writing and owner decisions.
 
 **Teach for human understanding. Trace for evidence.** Help the owner understand what
 exists, why it behaves that way, what governs it, and what remains uncertain. Reuse the
 repository's specifications, decisions, implementation and evidence; explanations do
 not create another authority layer. Adapt depth and form to the question and reader.
+
+## Choose the reader
+
+Optimize routine specifications and Markdown for the next agent to find, apply and
+verify a rule without the conversation. Update the owning clause when it changes,
+not the whole corpus. Prefer stable IDs or anchors, explicit precedence and source
+links, status (proposed, accepted or superseded), prerequisites, units, one testable
+invariant, failure or recovery, and a scenario or evidence reference where relevant.
+Preserve reasons and genuine ambiguity. Keep examples executable when that reduces
+repeated setup; passing an example does not prove an entire contract.
+
+For example, a provisional import clause could say:
+
+> **IMPORT-07 | Proposed | Owner: import policy.** For two deliveries of the same
+> accepted batch ID, the second must add zero rows, including after restart.
+> Check row count before and after replay. Evidence: not run. Decision: whether
+> a changed payload under the same ID is rejected remains open.
+
+That example is not a product rule. In real work link its governing decision, test
+and evidence rather than maintaining a second copy. Use the project's own schema.
+Keep coauthored specs readable in the owner's shared vocabulary and preserve their
+edits and questions. Do not turn collaboration into a data-entry exercise.
+
+In conversation, interpret the result: consequence, recommendation and tradeoff
+when a choice matters, what actually passed and what remains open. Ask only for
+the owner's decision. Do not require the owner to read a routine file or infer
+acceptance from their silence. One durable source plus a short explanation is
+enough; no parallel plain-language spec is needed.
 
 ## Understanding Check
 

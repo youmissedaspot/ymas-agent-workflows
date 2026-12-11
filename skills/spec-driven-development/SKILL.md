@@ -1,11 +1,13 @@
 ---
 name: spec-driven-development
-description: Formalize accepted product or architecture decisions into SPEC and/or SPECARC and maintain systems.md from the complete current specification set, or develop consequential requested work with unresolved definitions. Resume existing projects at the appropriate stage; routine, already specified implementation does not require the full path.
+description: Formalize settled decisions into SPEC or SPECARC, update systems.md, or resolve consequential product and architecture gaps. Skip routine repairs.
 ---
 
 # Specification-driven development
 
 Use this workflow to formalize a True Specification conversation or carry a consequential product or system change from intent to accepted implementation, within the requested scope. Follow **Discuss → True Spec Worksheet → Decide → SPEC and/or SPECARC → systems.md → Plan → Implement → Verify → Human Acceptance where applicable**, using only the stages needed. A specification-only request ends with the requested definitions and relevant map review/update. For a narrow defect with established expected behavior, use `audit-repair`; routine maintenance, cosmetic edits, and implementation already specified at the needed level do not require the full specification path.
+
+Write routine specifications for [agent retrieval and verification](../../docs/workflows/human_understanding.md#choose-the-reader); keep collaborative specifications readable and translate decisions and evidence for the owner.
 
 Before substantial specification, architecture or implementation, demonstrate a concise [Understanding Check](../../docs/workflows/human_understanding.md#understanding-check) after relevant inspection and before proposing implementation. Keep trivial explicitly authorized work proportional; this is not a new approval gate.
 

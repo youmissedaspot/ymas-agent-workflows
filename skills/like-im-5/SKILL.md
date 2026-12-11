@@ -1,6 +1,6 @@
 ---
 name: like-im-5
-description: Explain technical, architectural, domain or project concepts in clear adult language for a competent reader unfamiliar with the subject. Use for explanation requests, including like-im-5; inspect relevant repository evidence when available. Explanation alone does not authorize implementation, adoption or documentation migration.
+description: Explain a technical or project concept in plain adult language, grounded in relevant evidence. No implementation.
 ---
 
 # Like I'm 5

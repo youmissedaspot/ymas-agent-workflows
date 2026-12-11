@@ -1,13 +1,28 @@
 # Bounded behavioral checks
 
-Version: v1.3
-Previous version: [v1.2](../archive/workflows/behavioral_checks_v1dot2.md)
-Change summary: Add neutral audit coverage, false-positive, fixture, original-closure and stale-evidence cases.
+Version: v1.6
+Previous version: [v1.5](../archive/workflows/behavioral_checks_v1dot5.md)
+Change summary: Exercise evidence boundaries, audience selection and adoption without an installation.
 
-The twenty-eight [neutral cases](../../scripts/behavior_cases.json) cover explicit, implicit and
+The 36 [neutral cases](../../scripts/behavior_cases.json) cover explicit, implicit and
 negative routing, scope, settled decisions, whole-set conflicts, known blockers, selected
 contracts, resume identity, concept ambiguity/freshness and project-owned acceptance, maintained verification and scoped feature-map drift, Understanding Checks, adult/project explanations, prototype authority, immediate architectural discrepancies, alternatives, durable conversational decisions and optional documentation purposes. Run affected cases for changed
 skills; broaden only for new failures, changed contracts or an explicitly requested baseline.
+
+Four [handoff](task_context.md#delegation-and-return) cases cover returned work under
+newer steering, an unreachable executor with an uncertain operation, configured
+work without a produced deliverable, and a produced artifact the recipient cannot open.
+Inspect the actual return, current source, status evidence, access and next owner.
+Synthetic controls verify required/forbidden observations in
+the grader; they do not prove live task delivery, recovery or future agent compliance.
+
+For the [execution loop](agent_execution_loop.md), try a settled edit and a shared
+interaction under identical source, effort and permissions. Check the file diff,
+correct routing, original reproduction, unaffected neighbor, recovery, and owner
+decision. Record actual interventions, active review time and uncovered failures.
+Do not trade a missed defect or scope violation for faster completion. Stop on
+lost authority, unsupported closure, or extra writes; retain the smaller procedure
+only if quality holds and real effort drops. Text size is not usage or elapsed time.
 
 The six audit cases use [neutral executable fixtures](../../scripts/audit_fixtures.py).
 Materialize a selected case with `python scripts/audit_fixtures.py --case <case> --output <new-disposable-path>`;

@@ -1,0 +1,40 @@
+{
+  "command": "python -B scripts/test_records.py",
+  "exit": 0,
+  "source": {
+    "scripts/records.py": "cb826dd34198887ad877088f0233fad8c106cf15bafdd9ac731ee1e7b1c439a2",
+    "scripts/test_records.py": "366b25ccaaeb50cdc091b1a0d81f543b9e27498942ea7381957b024cd7c4c611"
+  },
+  "scores": {
+    "direct": {
+      "acceptance": true,
+      "spec": true,
+      "conflict": true,
+      "closure": true,
+      "owner": true,
+      "recovery": true,
+      "missing": true,
+      "alias": true
+    },
+    "relations": {
+      "acceptance": true,
+      "spec": true,
+      "conflict": true,
+      "closure": true,
+      "owner": true,
+      "recovery": true,
+      "missing": true,
+      "alias": true
+    },
+    "grep": {
+      "acceptance": false,
+      "spec": true,
+      "conflict": false,
+      "closure": false,
+      "owner": true,
+      "recovery": true,
+      "missing": true,
+      "alias": false
+    }
+  }
+}
