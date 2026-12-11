@@ -1,8 +1,8 @@
 # Source and integration receipts
 
-Version: v1.1
-Previous version: [v1](../archive/workflows/source_receipts_v1.md)
-Change summary: Add a read-only comparison of an existing installation to a clean source.
+Version: v1.2
+Previous version: [v1.1](../archive/workflows/source_receipts_v1dot1.md)
+Change summary: Reject blank evidence and require the observed integration ref for integrated receipts.
 
 Use one detailed evidence receipt for a consequential candidate under the repository's
 established integration process. An existing equivalent receipt is sufficient. This
@@ -57,13 +57,15 @@ following shape (placeholders must be replaced; this is an incomplete draft):
 ```
 
 Ready requires all source identities to match, resolved blocking findings, passing checks
-and actual source-specific integration authorization. The checker validates recorded
+and actual source-specific integration authorization. Use nonblank strings for finding
+IDs, evidence, commands and artifacts. The checker validates recorded
 claims and Git identities; it cannot authenticate permission, execute the tests or grade
 review quality. No action follows from a passing check.
 
 After integration, retain candidate identity plus `integration` with `candidate` (the
 source object), actual `commit`, `tree` and `artifact`; set state `integrated` only with
-confirmed evidence. Check with `--integrated <actual-ref>`. This conservative checker
+confirmed evidence. An integrated receipt requires `--integrated <actual-ref>` to observe
+the actual integration. This conservative checker
 requires the integrated tree to equal the tested/reviewed tree. If merge/rebase/squash
 changes it, create evidence for that resulting source and link the predecessor receipt;
 do not declare differing bytes equivalent from a merge message.

@@ -19,6 +19,21 @@ def ready():
 
 
 class ReceiptTest(unittest.TestCase):
+    def test_receipt_needs_nonblank_text_and_observed_integration(self):
+        for field in ("command", "artifact"):
+            receipt = ready()
+            receipt["checks"][0][field] = "  "
+            self.assertTrue(validate_receipt(receipt))
+        for value in ("  ", True):
+            receipt = ready()
+            receipt["authorization"]["evidence"] = value
+            self.assertTrue(validate_receipt(receipt))
+        receipt = ready()
+        receipt["state"] = "integrated"
+        receipt["integration"] = dict(candidate=receipt["source"], commit="c" * 40,
+                                      tree="b" * 40, artifact="integration-log")
+        self.assertTrue(validate_receipt(receipt))
+
     def test_ready_and_integrated(self):
         receipt = ready()
         self.assertEqual(validate_receipt(receipt, receipt["source"]), [])

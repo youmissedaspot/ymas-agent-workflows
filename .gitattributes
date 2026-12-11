@@ -5,3 +5,4 @@ docs/operations/tasks/records-trial.json text eol=lf
 scripts/records.py text eol=lf
 scripts/test_records.py text eol=lf
 docs/examples/records/** text eol=lf
+docs/operations/tasks/OPS_TASK_DOCS_023_public-source-receipt.md text eol=lf

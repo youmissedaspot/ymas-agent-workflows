@@ -29,6 +29,10 @@ def identity(root, ref):
     return {"commit": commit, "tree": git(root, "rev-parse", f"{commit}^{{tree}}")}
 
 
+def nonblank(value):
+    return isinstance(value, str) and bool(value.strip())
+
+
 def validate_receipt(receipt, observed=None, integrated=None):
     errors = []
     if not isinstance(receipt, dict):
@@ -54,14 +58,14 @@ def validate_receipt(receipt, observed=None, integrated=None):
         evidence = receipt.get(role)
         if not isinstance(evidence, dict) or evidence.get("source") != source:
             errors.append(f"{role} source differs or is missing")
-        elif not isinstance(evidence.get("artifact"), str) or not evidence["artifact"].strip():
+        elif not nonblank(evidence.get("artifact")):
             errors.append(f"{role} artifact is missing")
     authorization = receipt.get("authorization", {})
     if not isinstance(authorization, dict) or (
         authorization.get("status") != "granted"
         or authorization.get("source") != source
         or authorization.get("action") != "integrate"
-        or not authorization.get("evidence")
+        or not nonblank(authorization.get("evidence"))
     ):
         errors.append("source-specific integration authorization is missing or denied")
     findings = receipt.get("findings")
@@ -70,9 +74,9 @@ def validate_receipt(receipt, observed=None, integrated=None):
     else:
         for finding in findings:
             if not isinstance(finding, dict) or (
-                not finding.get("id") or not isinstance(finding.get("blocking"), bool)
+                not nonblank(finding.get("id")) or not isinstance(finding.get("blocking"), bool)
                 or finding.get("status") not in {"open", "resolved", "deferred"}
-                or not finding.get("evidence")
+                or not nonblank(finding.get("evidence"))
             ):
                 errors.append("invalid finding disposition")
             elif finding["blocking"] and finding["status"] != "resolved":
@@ -82,20 +86,22 @@ def validate_receipt(receipt, observed=None, integrated=None):
         errors.append("verification checks are missing")
     else:
         for check in checks:
-            if not isinstance(check, dict) or not check.get("command") or (
-                check.get("outcome") != "passed" or not check.get("artifact")
+            if not isinstance(check, dict) or not nonblank(check.get("command")) or (
+                check.get("outcome") != "passed" or not nonblank(check.get("artifact"))
             ):
                 errors.append("verification check failed or lacks evidence")
     if state == "integrated":
         result = receipt.get("integration")
         if not isinstance(result, dict) or (
-            result.get("candidate") != source or not result.get("artifact")
+            result.get("candidate") != source or not nonblank(result.get("artifact"))
             or not isinstance(result.get("commit"), str)
             or not SHA.fullmatch(result["commit"])
             or result.get("tree") != source["tree"]
         ):
             errors.append("integration identity/evidence differs or is missing")
-        elif integrated is not None and integrated != {
+        elif integrated is None:
+            errors.append("integrated receipt needs an observed integration ref")
+        elif integrated != {
             "commit": result["commit"], "tree": result["tree"]
         }:
             errors.append("observed integration differs from recorded integration")

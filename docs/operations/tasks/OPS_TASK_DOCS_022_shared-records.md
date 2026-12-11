@@ -1,8 +1,11 @@
 # OPS_TASK_022 - Shared records and local retrieval
 
-Version: v1
+Version: v1.1
+Previous version: [v1](../../archive/operations/tasks/OPS_TASK_DOCS_022_shared-records_v1.md)
+Change summary: Preserve the trial and append the public integration handoff.
 Base: `c29a848b0368c8dedf9338bdc8f0df08d47d7e7b`
-Scope: Local 0.6.0 candidate. No release, installation or product activation.
+Status: Integration reconciled in the post-merge handoff below.
+Original scope: Local 0.6.0 candidate. No release, installation or product activation.
 
 ## What to borrow from other harnesses
 
@@ -25,9 +28,9 @@ Primary sources checked 2026-12-11. Documentation describes each harness's appro
 
 [Microsoft GraphRAG v3.3.0](https://github.com/microsoft/graphrag/releases/tag/v3.3.0) has a richer [entity and community pipeline](https://microsoft.github.io/graphrag/index/overview/) for corpus questions. It adds processing and provenance obligations for this small scope. [SQLite FTS5 external content](https://www.sqlite.org/fts5.html#external_content_and_contentless_tables) requires synchronization. Start with an in-memory rebuild from named current sources. Keep indexing local. No external extraction, vector service, maintenance schedule or background synchronization.
 
-## Matched comparison
+## Historical comparison
 
-Run `python -B scripts/test_records.py` from the package root. See the [raw trial](records-trial.json) and [test source](../../../scripts/test_records.py). Five temporary owner files cover a superseded failure, a repair, contradictory panel evidence and a blocked client request. Eight deterministic questions test acceptance, applicable clause, conflict, failure-to-repair-to-proof lookup, owner, operation identity, unavailable information and a secondary search term. The word "reopen" occurs in the source. This tests lexical lookup, not synonym reasoning.
+For the original comparison see the [raw trial](records-trial.json) and [versioned test source](https://github.com/youmissedaspot/ymas-agent-workflows/blob/f1cacdb195902bba13712e9bdd7ad9048dd476a6/scripts/test_records.py). Five temporary owner files cover a superseded failure, a repair, contradictory panel evidence and a blocked client request. Eight deterministic questions test acceptance, applicable clause, conflict, failure-to-repair-to-proof lookup, owner, operation identity, unavailable information and a secondary search term. The word "reopen" occurs in the source. This tests lexical lookup, not synonym reasoning.
 
 A searches all versions by literal line and returns matching blocks without adjudication. This is a grep proxy on the same records, not a production corpus or a human reading the results. B validates files and searches current records. C adds an ephemeral reverse index of explicit topic, predecessor, clause, proof and operation references to B. The trial uses no third-party graph. A receives no automatic conflict or supersession logic. Its failure to select the right version does not mean a person could not resolve the same evidence manually.
 
@@ -39,7 +42,7 @@ This candidate descends from [the exact public handoff source](https://github.co
 
 The [behavior checks](../../workflows/behavioral_checks.md) preserve all four return cases. Recheck latest steering and source on return. Treat unreachable execution as unknown and keep the operation ID. Separate setup from a result and verify access by the intended recipient before claiming delivery. Existing grader controls reject omitted requirements and forbidden actions for each case. The combined suite covers 36 distinct cases and retains the earlier nine-skill catalog checks. Run the package validator, tests, document diagnostics and whitespace check against the combined source. Hosted CI, authenticated discovery and live delivery need their own evidence.
 
-## Current handoff
+## Historical trial handoff
 
 ```ymas-record-v1
 {
@@ -71,6 +74,55 @@ The [behavior checks](../../workflows/behavioral_checks.md) preserve all four re
       "result": "pass",
       "observed": "Eight probes. Direct and augmented each scored 8, literal retrieval scored 4.",
       "sha256": "2d5d422517b9acdc73a242f2edb351234be0435bc5bdb309915cd2ac5f685170"
+    }
+  ]
+}
+```
+
+## Post-merge handoff
+
+Read the [public source receipt](OPS_TASK_DOCS_023_public-source-receipt.md) for the Git identities and individual jobs. The eight-question trial above is historical. Run `python -B scripts/test_records.py` for the [current trial](../../../scripts/test_records.py). It adds a ninth question for earlier event IDs, checks the applicable reservation clause, and requires inspection before another request. These deterministic cases do not establish live workflow quality.
+
+```ymas-record-v1
+{
+  "id": "records-2",
+  "topic": "records",
+  "time": "2026-12-11T21:56:31Z",
+  "scope": "YMAS 0.6.0 public main f1cacdb195902bba13712e9bdd7ad9048dd476a6",
+  "authority": "repository maintainers",
+  "status": "open",
+  "decision": "PR #18 integrated the shared reader and short README. Keep the graph experimental.",
+  "why": "The merged tree matches the candidate. Direct lookup covered the trial questions.",
+  "next": "Review local recovery and acceptance changes separately before considering any wider use.",
+  "owner": "project coordinator",
+  "blocked": "none",
+  "gaps": "The macOS tag job never started. Model routing, cross-device access and human productivity are unverified.",
+  "acceptance": "unasked",
+  "operation": null,
+  "supersedes": [
+    "records-1"
+  ],
+  "rule": {
+    "path": "docs/workflows/shared_records.md",
+    "locator": "## Read from another session",
+    "sha256": "40e742d5e644d3ff496fd3b803ce7b989ceadd91412c8d3d30071bd1642788dc"
+  },
+  "proof": [
+    {
+      "kind": "review",
+      "result": "pass",
+      "path": "docs/operations/tasks/OPS_TASK_DOCS_023_public-source-receipt.md",
+      "locator": "## Integration observed",
+      "observed": "PR #18 merged candidate a182562 as f1cacdb with the same tree.",
+      "sha256": "9ed58a3de0fdc23168b7e299d5941dd12b54cc435f0dddb69e7ccb6955051609"
+    },
+    {
+      "kind": "test",
+      "result": "pass",
+      "path": "docs/operations/tasks/OPS_TASK_DOCS_023_public-source-receipt.md",
+      "locator": "## Hosted results",
+      "observed": "Package and all three install jobs passed for main. Tag-event macOS remains unverified.",
+      "sha256": "9ed58a3de0fdc23168b7e299d5941dd12b54cc435f0dddb69e7ccb6955051609"
     }
   ]
 }
