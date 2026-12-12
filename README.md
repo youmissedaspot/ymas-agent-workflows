@@ -12,7 +12,7 @@ codex plugin add ymas-agent-workflows@ymas-workflows
 codex plugin list --marketplace ymas-workflows
 ```
 
-Check that the plugin is enabled. Then start a new chat in your project and try this question.
+Check that the plugin is enabled. For checked handoffs, [verify the reader](docs/workflows/shared_records.md#verify-the-reader) first. Then start a new chat in your project and try this question.
 
 > Where did we leave off? Show me the decision, what passed, and who owns the next step.
 
@@ -20,7 +20,7 @@ Installing the plugin leaves your repository unchanged. To adopt a workflow, cho
 
 ## Try a handoff
 
-From the root of this checkout, run the sample with Python 3.12 or newer.
+From the root of this checkout, run the sample with Python 3.12 or newer. The 0.7.0 reader needs [fresh exports and updated human receipts](docs/workflows/shared_records.md#migration).
 
 ```sh
 python -B scripts/records.py read handoff.md --root docs/examples/records --query reopen

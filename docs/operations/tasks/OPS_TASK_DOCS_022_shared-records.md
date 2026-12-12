@@ -1,8 +1,8 @@
 # OPS_TASK_022 - Shared records and local retrieval
 
-Version: v1.1
-Previous version: [v1](../../archive/operations/tasks/OPS_TASK_DOCS_022_shared-records_v1.md)
-Change summary: Preserve the trial and append the public integration handoff.
+Version: v1.2
+Previous version: [v1.1](../../archive/operations/tasks/OPS_TASK_DOCS_022_shared-records_v1dot1.md)
+Change summary: Record the public reader integration and distinguish it from the next reader contract.
 Base: `c29a848b0368c8dedf9338bdc8f0df08d47d7e7b`
 Status: Integration reconciled in the post-merge handoff below.
 Original scope: Local 0.6.0 candidate. No release, installation or product activation.
@@ -123,6 +123,55 @@ Read the [public source receipt](OPS_TASK_DOCS_023_public-source-receipt.md) for
       "locator": "## Hosted results",
       "observed": "Package and all three install jobs passed for main. Tag-event macOS remains unverified.",
       "sha256": "9ed58a3de0fdc23168b7e299d5941dd12b54cc435f0dddb69e7ccb6955051609"
+    }
+  ]
+}
+```
+
+## Reader revision
+
+See the [integration receipt](OPS_TASK_DOCS_024_reader-integration.md) for PR #19. For the next contract, the [retrieval test](../../../scripts/test_record_integrity.py) checks failed, missing, changed and unrelated proof before assigning closure credit.
+
+```ymas-record-v1
+{
+  "id": "records-3",
+  "topic": "records",
+  "time": "2026-12-12T00:17:16Z",
+  "scope": "YMAS 0.6.0 main 5a88ea47c992889e5edda936e0ef75d0798e7b28",
+  "authority": "repository maintainers",
+  "status": "open",
+  "decision": "PR #19 integrated the v2 reader. Verify the v3 reader separately and keep graph lookup experimental.",
+  "why": "Two 0.6.0 revisions produce different exports. A version label cannot identify the reader.",
+  "next": "Compare the selected reader with the approved source and regenerate the scoped handoff before relying on v3.",
+  "owner": "project coordinator",
+  "blocked": "none",
+  "gaps": "Tag-event macOS, live client selection, cross-device access and human productivity are unverified.",
+  "acceptance": "unasked",
+  "operation": null,
+  "supersedes": [
+    "records-2"
+  ],
+  "rule": {
+    "path": "docs/workflows/shared_records.md",
+    "locator": "## Read from another session",
+    "sha256": "a0647f54d30602877e357feb789881e1cb46f2d6e81598888aaf0f112294c9f1"
+  },
+  "proof": [
+    {
+      "kind": "review",
+      "result": "pass",
+      "path": "docs/operations/tasks/OPS_TASK_DOCS_024_reader-integration.md",
+      "locator": "## Integration observed",
+      "observed": "PR #19 integrated 63d932c as 5a88ea4 with the same tree.",
+      "sha256": "4e6128a3850470b8b705d9355f16bdfd8ffbf7a5d81277f62f1ea1e47c1b4adc"
+    },
+    {
+      "kind": "test",
+      "result": "pass",
+      "path": "docs/operations/tasks/OPS_TASK_DOCS_024_reader-integration.md",
+      "locator": "## Hosted results",
+      "observed": "Package and installation checks passed on main for 5a88ea4.",
+      "sha256": "4e6128a3850470b8b705d9355f16bdfd8ffbf7a5d81277f62f1ea1e47c1b4adc"
     }
   ]
 }

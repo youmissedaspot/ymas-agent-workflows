@@ -13,7 +13,7 @@ import subprocess
 import sys
 import tempfile
 
-from check_receipt import git, package_inventory
+from check_receipt import git, package_inventory, verify_reader
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -45,6 +45,7 @@ SKILLS_BY_VERSION = {
               "evaluate-repository", "documentation-consolidation", "workflow-orientation", "true-spec-worksheet",
               "like-im-5"},
 }
+SKILLS_BY_VERSION["0.7.0"] = SKILLS_BY_VERSION["0.6.0"].copy()
 
 
 def verify_skill_contract(version, installed_skills):
@@ -123,6 +124,15 @@ def main():
             }), encoding="utf-8")
             source = str(catalog_root)
 
+        reference = ROOT
+        if args.source == "published":
+            reference = scratch / "reference"
+            subprocess.run(["git", "clone", "--quiet", "--depth", "1", "--no-tags", "--branch", "main",
+                            f"https://github.com/{source}.git", str(reference)], env=env, check=True, timeout=180)
+        expected_version = json.loads((reference / "plugin.json").read_text(encoding="utf-8"))["version"]
+        reader = "scripts/records.py"
+        pin = package_inventory(reference, [reader])["files"][reader]
+        print(f"Reference {git(reference, 'rev-parse', 'HEAD')} reader {pin}", flush=True)
         run("plugin", "marketplace", "add", source)
         if MARKETPLACE not in run("plugin", "marketplace", "list"):
             raise RuntimeError("Marketplace registration was not discoverable.")
@@ -139,9 +149,7 @@ def main():
             installed = manifests[0].parent
             if expected_snapshot is not None:
                 verify_installed_snapshot(expected_snapshot, installed)
-            version = json.loads(manifests[0].read_text(encoding="utf-8"))["version"]
-            if args.source == "checkout" and version != json.loads((ROOT / "plugin.json").read_text(encoding="utf-8"))["version"]:
-                raise RuntimeError("Installed version differs from the candidate package.")
+            version = verify_reader(installed, pin, expected_version)["version"]
             verify_skill_contract(version, (path.parent.name for path in (installed / "skills").glob("*/SKILL.md")))
             print(verify_installed_package(installed).strip(), flush=True)
 

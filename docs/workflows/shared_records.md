@@ -1,8 +1,8 @@
 # Shared records and private readback
 
-Version: v2
-Previous version: [v1](../archive/workflows/shared_records_v1.md)
-Change summary: Carry outstanding stops through replacements and bind decisions to distinct evidence.
+Version: v3
+Previous version: [v2](../archive/workflows/shared_records_v2.md)
+Change summary: Bind human decisions to their sources and track stops by build and operation history.
 
 ## Choose the minimum record
 
@@ -13,6 +13,16 @@ Follow the [execution loop](agent_execution_loop.md). The project determines aut
 - **Higher risk.** Shared state, persistence, material UI or difficult rollback also need the [source receipt](source_receipts.md), affected callers, working neighbor, recovery path and [boundary evidence](verification_boundaries.md) as applicable. Reference the existing receipt once. Stop dependent work on contested authority. Keep stricter local checks and the three-failure stop.
 
 The accepted spec or decision remains authoritative. Link the accepted clause and record operational consequences here. The current view is computed. A higher timestamp, confident phrasing, generated edge, passing check or silent user cannot grant authority. Keep proposals explicit and preserve the owner's own words and questions in collaborative work.
+
+## Verify the reader
+
+Choose an approved, clean checkout by commit. From that trusted checkout, compare the package you intend to use against the pin below. Replace PACKAGE with the package directory containing plugin.json. For the checkout itself use `.`.
+
+```text
+python -B scripts/check_receipt.py reader --package PACKAGE --sha256 2bbe58105d0bb55ff6ba6bd497506010c2ae3544d4eb657f20edee8650ac8fa9
+```
+
+This reads the package name, version and exact bytes of scripts/records.py without running the target. Expect 0.7.0 and that SHA-256. Compare the same pin against `reader_sha256` in a `ymas-view-v3` export. To check again at execution, pass `--expect-reader-sha256` with that value to prepare, read or check. Keep the pin independent of the selected package and its output. For a full inventory use [source receipts](source_receipts.md). A matching file cannot establish which reader a live client selected. If the source is unknown or differs, stop and use a verified checkout directly.
 
 ## Write once
 
@@ -36,7 +46,7 @@ For projects selecting the portable format, name the small set of Markdown owner
 
 The example expects `spec.md` containing `RULE-7` and `screen.txt` containing `panel: fits`. Inspect the sources first. The command prints a fenced `ymas-record-v1` block with exact SHA-256 per cited file. Review and insert it once through the authorized project edit process. The CLI never writes. Discard the draft. Use reserved markers at column one only in selected owners, outside quoted or nested examples. Never hash the file containing the record as its own evidence. Reference a distinct rule, artifact or text receipt for binary proof. Use a receipt that records the source revision, build, command, result and original artifact digest.
 
-- Stable topic identifies one question within a project. Use distinct event IDs and UTC seconds. Name the governing role in `authority`, next actor in `owner` and exact build or revision in `scope`. Use `none` for no blocker. Keep attempt counts, denied operations and unresolved outcomes in the existing [resume context](task_context.md). Set operation to null when absent, else record ID, responsible actor and pending, unknown, confirmed, failed or denied outcome. Reconcile unknowns at the destination before acting. Never replay a denial.
+- Stable topic identifies one question within a project. Use distinct event IDs and UTC seconds. Keep case consistent across IDs, operation names and topics. Name the governing role in `authority`, next actor in `owner` and exact build or revision in `scope`. Use `none` for no blocker. Keep attempt counts, denied operations and unresolved outcomes in the existing [resume context](task_context.md). Set operation to null when absent, else record ID, responsible actor and pending, unknown, confirmed, failed or denied outcome. Reconcile unknowns at the destination before acting. Never replay a denial.
 - Status is open, blocked, paused, proposed, verified, closed or conflict. Describe the specific assertion checked. Record test, review, visual, interaction, persistence, release and acceptance evidence separately as applicable. Each observation is pass, fail or unreviewed. Include exact view and reason for visuals, gesture and recovery for interaction. Compare failing test identities and reasons with matching selection. List unverified claims in gaps. Missing evidence proves nothing.
 - Acceptance is unasked, pending, accepted or rejected. The last two require the matching human decision receipt and a direct check of its authority. The designated human owner retains final acceptance. No inference from technical closure, release, visual review or motion. A digest verifies bytes only. The reader cannot authenticate a signer, know all sources were supplied, detect every semantic contradiction or establish permission.
 - Give every explicit replacement the same topic and list the earlier IDs in `supersedes`. For example, a replay fix cites the failed check's ID and explains what changed. Two active heads, even if dates differ, signal conflict. Inspect both and ask the governing owner to resolve material differences. A resolution cites both. Flag contradictory prose explicitly as conflict even if structured keys differ. Never silently refresh a digest after editing the rule.
@@ -49,17 +59,30 @@ For a human decision use a dedicated JSON receipt from the authorized decision p
 
 ```json
 {
-  "type": "ymas-human-decision-v1",
-  "event": "panel-3",
-  "topic": "panel",
-  "scope": "build B, panel layout",
+  "type": "ymas-human-decision-v2",
+  "event": "example-1",
+  "topic": "sample",
+  "time": "2026-01-03T10:00:00Z",
+  "supersedes": [],
+  "scope": "Synthetic build B",
+  "build": "demo-B",
+  "decision": "Keep the same item on reopen",
+  "why": "Identity must survive reopening",
+  "rule": {
+    "path": "spec.txt",
+    "locator": "REOPEN-7",
+    "sha256": "b6451ad70417ecd1a5503713d2b65c53b2b6e566c4a2e93882df6973f98a563e"
+  },
+  "reaccepts": [],
   "authority": "design owner",
   "human": "Reviewer A",
   "verdict": "accepted"
 }
 ```
 
-The named human must be the project's authorized decision maker for that scope. Inspect the original decision. Never manufacture this object from a screenshot, successful check, publication, inferred intent or another build. Use the exact event, topic, scope, governing role and verdict. The receipt must have a different path and byte digest from the rule and every other proof in the event. Keep visual and interactive evidence separate. A technical check can pass while a person rejects the result. Rejection remains a stop. Release and decision receipts alone cannot verify the technical work. A proposal cannot retire a human decision. Leave it in place unless recording a fresh decision for the same scope or explicitly moving to a different scope. Never carry approval to another build.
+This isolated example references the [sample rule](../examples/records/spec.txt). It grants no approval to the demo. Obtain the named human's decision from the authorized project process. Check that person's authority independently of the person running tests. The reader compares the exact event, time, parents, topic, scope, build, decision, reason, rule path, locator, file digest, role, verdict and rejection list. A new decision or changed rule needs fresh evidence. The draft rule omits the digest. The human receipt includes it. Never generate a verdict from an automated result, inferred intent or another build. The receipt needs a different path and byte digest from the rule and every other proof. Keep technical, visual, interaction, release and acceptance evidence separate.
+
+Use a stable `build` ID on decisions and every successor. Use 1 to 64 letters or digits with internal dots, hyphens or underscores. Keep one governing role per decision topic and the same build key when returning to a build. Do not pad the scope or reuse a scope for a different build. If authority changes, stop for project review. An approved build confers no approval on another. A rejected build stays blocked on return, even through multiple changes of build or owner. Review `rejections` on stops. To accept it later, the authorized human must explicitly address every outstanding rejection for that topic and build. Include the same sorted event IDs in `reaccepts` on the new accepted event and its receipt. Otherwise omit that event field and use an empty list in the receipt. An approval on a sibling branch cannot clear a rejection it never addressed.
 
 Every replacement of an event with a pending, unknown or denied operation must preserve its operation ID, owner and scope. Keep the status blocked, paused or conflict and name the blocker. A denial cannot revert to a pending or unknown request. Inspect the destination before planning any further action. The operation owner can close that outstanding question by recording a confirmed or failed outcome and a distinct `operation` proof. Its `pass` means the outcome was checked, even if the operation itself failed. Use the new event ID as locator and match `observed` to the receipt's observation. For example, the lab can report the result for the draft above in a separate JSON receipt.
 
@@ -76,7 +99,7 @@ Every replacement of an event with a pending, unknown or denied operation must p
 }
 ```
 
-The operation and ordered predecessor list must match the resolving event. Resolve distinct operations separately before combining topics or changing scope. A missing carry, owner change, unrelated operation reuse, contradictory final outcome or stale resolution invalidates the read. The reader never launches a request. Resolving a denial records the observed disposition only. Any new action needs its own authority and identity.
+Cite only the latest applicable parents. A proposal cannot replace a stop, even without an operation. The operation and ordered predecessor list must match the resolving event. Record one terminal result per operation. An unresolved sibling and a resolved sibling stay in conflict until explicitly joined. At the join, keep the completed operation closed. A competing denial requires owner review. Never open a completed ID again. Resolve distinct operations separately before combining topics or changing scope. A missing carry, owner change, unrelated operation reuse, contradictory final outcome or stale resolution invalidates the read. The reader never launches a request. Resolving a denial records the observed disposition only. Any new action needs its own authority and identity.
 
 ## Read from another session
 
@@ -88,11 +111,13 @@ python -B scripts/records.py read docs/operations/tasks/OPS_TASK_DOCS_022_shared
 
 For another project, pass the complete named Markdown owner list and `--root PROJECT`. Use only trusted local roots, owners and reviewed references. Paths are relative with forward slashes. Supported text extensions are md, json, log, csv and txt. Search is a case-insensitive substring over serialized records, including paths and field names. A whole event ID selects that lineage alone and follows explicit supersession to all current descendants. Inspect branches before trusting any result. Use exact identifiers and check source lines. Results default to five, at most ten. Compare matches to returned rows and narrow partial results. No match means unknown within the selected scope. The reader accepts 32 files, 128 entries and 2 MiB per file. Split by independent scope only.
 
-Every read rebuilds from originals. Use an exact token for a rule ID, or an exact quoted fragment for prose. RULE-7 cannot match RULE-70. Reopen the clause to check relevance. Use the exact three-backtick record fence at column one. Unsupported markers, missing locators, changed bytes including line endings, missing predecessors and invalid transitions fail closed (exit 2). Stop dependent claims and inspect originals.
+Every read rebuilds from originals. Use an exact token for a rule ID, or an exact quoted fragment for prose. RULE-7 cannot match RULE-70. A heading locator such as `## Result` must match one visible full line at column one, with the same heading level and text. Reopen the clause to check relevance. Use the exact three-backtick record fence at column one, outside comments, examples, lists or quotes. Ambiguous reserved markers stop the read. Unsupported markers, missing locators, changed bytes including line endings, missing predecessors and invalid transitions fail closed (exit 2). Stop dependent claims and inspect originals.
 
-The `ymas-view-v2` packet includes all current stops and conflict topics across the supplied owners, even on a zero-hit or truncated query. Exit 3 from read or check means at least one conflict or stop. Inspect `stops` and `conflicts` before using any row. Only unaffected topics may proceed. Exit 0 establishes structural validity within the selected sources. Neither a current row nor exit 0 authorizes action. With `--history`, retired entries are historical. The reader rechecks decision and operation receipts even after retirement. Other retired proof remains unchecked.
+The `ymas-view-v3` packet includes all current stops and conflict topics across the supplied owners, even on a zero-hit or truncated query. Exit 3 from read or check means at least one conflict or stop. Inspect `stops` and `conflicts` before using any row. Only unaffected topics may proceed. Exit 0 establishes structural validity within the selected sources. Neither a current row nor exit 0 authorizes action. With `--history`, retired entries are historical. The reader rechecks decision and operation receipts even after retirement. Other retired proof remains unchecked.
 
-Existing `ymas-record-v1` blocks and command names remain in use. Regenerate old view packets. A prior human verdict or terminal operation without the required evidence now fails validation. Recover the original decision or destination receipt through the owner. Where authority cannot be confirmed, preserve the gap and stop dependent work. Never invent evidence to migrate a record. A changed owner set or source after export invalidates reliance on the old view.
+## Migration
+
+Package 0.7.0 keeps the `ymas-record-v1` fence and command names. Ordinary records without a human decision remain readable. Read from original owners to regenerate v1 and v2 packets. A v1 human decision receipt is insufficient, even in history. Recover the exact historical decision, rule revision and build, then have the authorized owner verify the v2 evidence. Preserve original sources and previous verdicts. A missing build, prior rejection or terminal operation without the required evidence must be reconciled before proceeding. Recover the original decision or destination receipt through the owner. Where authority cannot be confirmed, preserve the gap and stop dependent work. Never invent evidence to migrate a record. A changed owner set or source after export invalidates reliance on the old view.
 
 ## Chat access and rollback
 

@@ -30,7 +30,8 @@ def identity(root, ref):
 
 
 def nonblank(value):
-    return isinstance(value, str) and bool(value.strip())
+    return (isinstance(value, str) and bool(value.strip()) and not re.fullmatch(r"<[^<>]+>", value.strip())
+            and value.strip().casefold() not in {"tbd", "todo", "unknown", "pending", "n/a"})
 
 
 def validate_receipt(receipt, observed=None, integrated=None):
@@ -130,6 +131,24 @@ def linked_entry(path):
     return path.is_symlink() or (os.name == "nt" and os.path.isjunction(path))
 
 
+def verify_reader(package, expected_digest, expected_version):
+    root = Path(package)
+    reader = root / "scripts/records.py"
+    manifest = root / "plugin.json"
+    if any(linked_entry(path) for path in (root, manifest, reader.parent, reader)):
+        raise ValueError("linked package or reader")
+    if not re.fullmatch("[a-f0-9]{64}", expected_digest):
+        raise ValueError("supply the trusted reader SHA-256")
+    data = json.loads(manifest.read_text(encoding="utf-8"))
+    if (not isinstance(data, dict) or data.get("name") != "ymas-agent-workflows"
+            or data.get("version") != expected_version):
+        raise ValueError("unexpected package name or version")
+    actual = hashlib.sha256(reader.read_bytes()).hexdigest()
+    if actual != expected_digest:
+        raise ValueError("reader revision mismatch")
+    return {"reader_sha256": actual, "version": expected_version}
+
+
 def compare_install(expected, installed):
     root = Path(installed)
     if linked_entry(root) or not root.is_dir():
@@ -170,8 +189,18 @@ def main():
     fingerprint = sub.add_parser("inventory")
     fingerprint.add_argument("--repo", type=Path, required=True)
     fingerprint.add_argument("--compare-install", type=Path)
+    reader = sub.add_parser("reader")
+    reader.add_argument("--package", required=True, type=Path)
+    reader.add_argument("--sha256", required=True)
     args = parser.parse_args()
-    if args.mode == "inventory":
+    if args.mode == "reader":
+        trusted = Path(__file__).resolve().parents[1] / "plugin.json"
+        try:
+            version = json.loads(trusted.read_text(encoding="utf-8"))["version"]
+            print(json.dumps(verify_reader(args.package, args.sha256, version)))
+        except (OSError, ValueError) as error:
+            parser.error(str(error))
+    elif args.mode == "inventory":
         if git(args.repo, "status", "--porcelain", "--untracked-files=normal"):
             parser.error("inventory requires a clean committed source")
         names = git(args.repo, "ls-files", "-z").split("\0")

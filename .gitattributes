@@ -6,3 +6,4 @@ scripts/records.py text eol=lf
 scripts/test_records.py text eol=lf
 docs/examples/records/** text eol=lf
 docs/operations/tasks/OPS_TASK_DOCS_023_public-source-receipt.md text eol=lf
+docs/operations/tasks/OPS_TASK_DOCS_024_reader-integration.md text eol=lf

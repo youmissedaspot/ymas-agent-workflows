@@ -91,14 +91,26 @@ def trial(root, owners):
                 and b"INPUT-9 Inspect the existing reservation before requesting a client."
                 in (root / rule["path"]).read_bytes().splitlines())
 
+    def closure(hits):
+        if len(hits) != 1:
+            return False
+        row = hits[0]
+        observed = b"case-6 B: reopen returned same ID\n"
+        return (row["id"] == "R2" and row["view"] == "current" and row["topic"] == "restore"
+                and row["status"] == "verified" and row["scope"] == "demo build B"
+                and row["supersedes"] == ["R1"] and row["why"] == "Replay lost identity until IDs were persisted"
+                and row["proof"] == [dict(kind="persistence", path="test.txt", locator="case-6", result="pass",
+                                         observed="case-6 reopen returned the same ID on B",
+                                         sha256=records.digest(observed))]
+                and (root / "test.txt").read_bytes() == observed)
+
     questions = [
         ("acceptance", "restore", lambda hits: [row["acceptance"] for row in hits] == ["pending"]),
         ("spec", "input", applicable),
         ("lineage", "R0", lambda hits: [(r["id"], r["view"]) for r in hits] == [("R2", "current")]),
         ("conflict", "panel", lambda hits: {(r["view"], r["proof"][0]["result"]) for r in hits}
          == {("conflict", "pass"), ("conflict", "fail")}),
-        ("closure", "R1", lambda hits: [(r["why"], r["proof"][0]["locator"]) for r in hits]
-         == [("Replay lost identity until IDs were persisted", "case-6")]),
+        ("closure", "R1", closure),
         ("owner", "input", lambda hits: [(r["owner"], r["blocked"]) for r in hits]
          == [("input reviewer", "Client unavailable")]),
         ("recovery", "OP-7", lambda hits: [r["operation"] for r in hits]
@@ -201,8 +213,11 @@ class RecordTest(unittest.TestCase):
             records.snapshot(self.root, ["stop.md"])
 
     def decision_row(self, verdict="accepted", **changes):
-        row = draft(acceptance=verdict)
-        receipt = dict(type="ymas-human-decision-v1", event="R2", topic="restore",
+        row = draft(acceptance=verdict, build="B")
+        receipt = dict(type="ymas-human-decision-v2", event="R2", topic="restore",
+                       build="B", decision=row["decision"], why=row["why"], reaccepts=[],
+                       time=row["time"], supersedes=row["supersedes"],
+                       rule=dict(row["rule"], sha256=records.digest((self.root / "spec.md").read_bytes())),
                        scope=row["scope"], authority=row["authority"], human="Reviewer A", verdict=verdict)
         receipt.update(changes)
         (self.root / "decision.json").write_text(json.dumps(receipt), encoding="utf-8")
@@ -258,7 +273,7 @@ class RecordTest(unittest.TestCase):
         examples = package / "docs/examples/records"
         task = "docs/operations/tasks/OPS_TASK_DOCS_022_shared-records.md"
         for root, owner, query, expected in [(examples, "handoff.md", "reopen", ["reopen-2", "reopen-1"]),
-                                             (package, task, "records", ["records-2", "records-1"])]:
+                                             (package, task, "records", ["records-3", "records-2", "records-1"])]:
             args = (owner, "--root", str(root), "--query", query)
             current = self.cli("read", *args)
             self.cli("check", *args, stdin=current)
