@@ -1,8 +1,8 @@
 # Lightweight adoption in existing repositories
 
-Version: v1.1
-Previous version: [v1](../archive/workflows/repository_adoption_v1.md)
-Change summary: Route material transitions through one shared record.
+Version: v1.2
+Previous version: [v1.1](../archive/workflows/repository_adoption_v1dot1.md)
+Change summary: Verify the reader independently of a package label before relying on checked views.
 
 ## Select the right owner
 
@@ -18,7 +18,10 @@ a release, or permit changes to global settings or installations.
 ## Apply once
 
 Check the approved, readable source against its [receipt](source_receipts.md).
-Verify any installation before calling it active. Do not substitute same-named
+Verify any installation before calling it active. For checked records, pin the
+approved commit, [reader SHA-256 and view format](shared_records.md#verify-the-reader).
+Check the actual selected package before use. Standalone guidance below carries
+no reader or automatic validation. Do not substitute same-named
 standalone skills. For authorized adoption use an isolated [workbranch](../rules/multi_agent_workbranches.md).
 Update the existing project workflow owner in place. Replace placeholders; keep
 the pointer portable across authorized environments. Where no install is selected,

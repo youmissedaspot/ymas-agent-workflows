@@ -24,7 +24,7 @@ class ReceiptTest(unittest.TestCase):
             receipt = ready()
             receipt["checks"][0][field] = "  "
             self.assertTrue(validate_receipt(receipt))
-        for value in ("  ", True):
+        for value in ("  ", True, "<actual instruction>", "TBD"):
             receipt = ready()
             receipt["authorization"]["evidence"] = value
             self.assertTrue(validate_receipt(receipt))

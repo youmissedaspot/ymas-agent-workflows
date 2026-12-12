@@ -60,7 +60,8 @@ def words(value):
 
 
 def validate(item, draft=False):
-    shape(item, FIELDS)
+    require(isinstance(item, dict), "expected record object")
+    shape(item, FIELDS + [k for k in ("build", "reaccepts") if k in item])
     for key in FIELDS[:-4]:
         words(item[key])
     for key in ("topic", "id"):
@@ -71,6 +72,17 @@ def validate(item, draft=False):
     require(item["acceptance"] in ("pending", "accepted", "rejected", "unasked"), "acceptance")
     if item["status"] in ("blocked", "conflict"):
         require(item["blocked"] != "none", "missing blocker")
+    require(item["scope"] == item["scope"].strip(), "trim scope")
+    if "build" in item:
+        identified(item["build"])
+        require(KEY.fullmatch(item["build"]), "invalid build")
+    if item["acceptance"] in ("accepted", "rejected"):
+        require("build" in item and item["status"] != "proposed", "decision requires a build and a settled event")
+    if "reaccepts" in item:
+        ids = item["reaccepts"]
+        require(item["acceptance"] == "accepted" and type(ids) is list and 0 < len(ids) <= MAX_ITEMS
+                and all(isinstance(s, str) and KEY.fullmatch(s) for s in ids)
+                and ids == sorted(set(ids)), "invalid rejection IDs")
     op = item["operation"]
     if op is not None:
         shape(op, ["id", "owner", "outcome"])
@@ -123,6 +135,10 @@ def source(root, ref):
     require(ref["path"].lower().endswith((".md", ".txt", ".json", ".log", ".csv")), "unsupported source type")
     raw = load(root, ref["path"])
     locator = ref["locator"]
+    if re.match(r"^#{1,6}\s", locator):
+        require(sum(visible and line == locator for _, line, visible in markdown_lines(raw)) == 1,
+                "need one exact visible heading in " + ref["path"])
+        return digest(raw)
     before = r"(?<![\w.-])" if locator[0].isalnum() else ""
     after = r"(?![\w-]|\.\w)" if locator[-1].isalnum() else ""
     require(re.search(before + re.escape(locator) + after, raw.decode("utf-8-sig")),
@@ -132,7 +148,9 @@ def source(root, ref):
 
 def identified(value):
     words(value)
-    require(value.strip().casefold() not in {"unknown", "pending", "none", "unasked", "n/a", "?", "unverified"},
+    require(value == value.strip() and not re.fullmatch(r"<.*>", value)
+            and value.casefold() not in {"unknown", "pending", "none", "unasked", "n/a", "?", "unverified",
+                                         "unassigned", "tbd", "todo", "unspecified", "tba", "null"},
             "missing identity or scope")
 
 
@@ -146,8 +164,11 @@ def receipt(root, item, ref):
         require(isinstance(value, dict), "missing human decision")
         identified(value.get("human"))
         identified(item["authority"])
-        expected = dict(common, type="ymas-human-decision-v1", human=value["human"],
-                        authority=item["authority"], verdict=item["acceptance"])
+        expected = dict(common, type="ymas-human-decision-v2", human=value["human"],
+                        authority=item["authority"], verdict=item["acceptance"], build=item["build"],
+                        decision=item["decision"], why=item["why"], rule=item["rule"],
+                        time=item["time"], supersedes=item["supersedes"],
+                        reaccepts=item.get("reaccepts", []))
     else:
         op = item["operation"]
         identified(op["owner"])
@@ -173,31 +194,72 @@ def fingerprint(root, item, ref):
 
 
 def validate_transitions(records):
-    operations = set()
-    outcomes = {}
-    for row in sorted(records.values(), key=lambda item: item["time"]):
+    ancestors, operations, outcomes, builds, authorities = {}, set(), {}, {}, {}
+    for key, row in sorted(records.items(), key=lambda pair: pair[1]["time"]):
+        parents = set(row["supersedes"])
+        require(row["status"] != "proposed" or len(parents) < 2, "proposal cannot reconcile competing heads")
+        past = set().union(*(ancestors[parent] for parent in parents))
+        require(parents.isdisjoint(past), "cite only the latest parents of " + key)
+        past.update(parents)
+        ancestors[key] = past
+        validate_decisions(row, [records[p] for p in past], builds, authorities)
         op = row["operation"]
         inherits = False
-        for key in row["supersedes"]:
-            prior = records[key]
-            if prior["acceptance"] in ("accepted", "rejected"):
-                require(row["status"] != "proposed", "proposal cannot replace a human decision")
-                if row["scope"] == prior["scope"]:
-                    require(row["acceptance"] in ("accepted", "rejected"), "missing updated decision for same scope")
+        for parent in parents:
+            prior = records[parent]
             previous = prior["operation"]
-            if previous and previous["outcome"] in UNRESOLVED:
-                require(op and op["id"] == previous["id"] and op["owner"] == previous["owner"]
-                        and row["scope"] == prior["scope"], "carry or resolve operation " + previous["id"])
-                if previous["outcome"] == "denied":
-                    require(op["outcome"] not in ("pending", "unknown"), "denial lost " + op["id"])
-                inherits = True
+            if row["status"] == "proposed":
+                reason = previous["id"] if previous else parent
+                require(not stopped(prior) and prior["acceptance"] != "accepted",
+                        "proposal cannot retire a stop or decision " + reason)
+            if not previous or previous["outcome"] not in UNRESOLVED:
+                continue
+            name = previous["id"]
+            if outcomes.get(name) in past:
+                require(previous["outcome"] != "denied", "conflicting denial needs owner review " + name)
+                continue
+            require(op and op["id"] == name and op["owner"] == previous["owner"]
+                    and row["scope"] == prior["scope"] and row.get("build") == prior.get("build"),
+                    "carry or resolve operation " + name)
+            if previous["outcome"] == "denied":
+                require(op["outcome"] not in ("pending", "unknown"), "denial lost " + name)
+            inherits = True
         if op:
-            key = op["id"]
-            require(key not in operations or inherits, "operation reused " + key)
+            name = op["id"]
+            require(outcomes.get(name) not in past, "operation already resolved " + name)
+            require(name.casefold() not in operations or inherits, "operation reused " + name)
             if op["outcome"] not in UNRESOLVED:
-                require(inherits, "no matching outstanding operation " + key)
-                require(outcomes.setdefault(key, op["outcome"]) == op["outcome"], "contradictory resolution " + key)
-            operations.add(key)
+                require(inherits and name not in outcomes, "need one resolution for outstanding operation " + name)
+                outcomes[name] = key
+            operations.add(name.casefold())
+
+
+def validate_decisions(row, past, builds, authorities):
+    decisions = [prior for prior in past if prior["acceptance"] in ("accepted", "rejected")]
+    verdict = row["acceptance"]
+    if not decisions and verdict not in ("accepted", "rejected") and "build" not in row:
+        return
+    require("build" in row, "decision history needs a build ID")
+    topic = row["topic"]
+    build = row["build"].casefold()
+    scope = (topic, " ".join(row["scope"].casefold().split()))
+    require(builds.setdefault(scope, build) == build, "scope already names a different build")
+    if decisions or verdict in ("accepted", "rejected"):
+        require(authorities.setdefault(topic, row["authority"]) == row["authority"], "decision authority changed")
+    same = [prior for prior in decisions if prior["build"].casefold() == build]
+    rejected = {prior["id"] for prior in same if prior["acceptance"] == "rejected"}
+    for prior in same:
+        rejected.difference_update(prior.get("reaccepts", []))
+    if verdict == "accepted":
+        require(row.get("reaccepts", []) == sorted(rejected), "explicitly address every outstanding rejection")
+        rejected.clear()
+    elif verdict == "rejected":
+        rejected.add(row["id"])
+    if not rejected and verdict in ("pending", "unasked"):
+        require(not any(p["id"] in row["supersedes"] and p["acceptance"] == "accepted"
+                        and p["scope"] == row["scope"] for p in same), "missing updated decision for same scope")
+    if rejected:
+        row["rejections"] = sorted(rejected)
 
 
 def prepare(root, item):
@@ -208,32 +270,44 @@ def prepare(root, item):
     return MARKER + "\n" + json.dumps(item, indent=2, ensure_ascii=False) + "\n```"
 
 
-def blocks(raw):
-    lines = raw.decode("utf-8-sig").replace("\r\n", "\n").split("\n")
-    start = None
+def markdown_lines(raw):
     fence = None
-    for pos, line in enumerate(lines):
-        if line == MARKER:
-            require(fence is None, "record inside another fence")
-            require(start is None, "nested marker")
-            start = pos + 1
-        elif start is not None and line == "```":
-            yield start, decode("\n".join(lines[start:pos]))
-            start = None
-        elif re.match(r"(?:\s*>)*\s*(?:`{3,}|~{3,})\s*ymas-record", line, re.IGNORECASE):
-            raise ValueError("unsupported marker")
-        elif start is None:
-            match = re.match(r"^ {0,3}(`{3,}|~{3,})(.*)$", line)
-            if match and fence is None:
-                fence = match[1]
-            elif match and match[1].startswith(fence) and not match[2].strip():
+    comment = False
+    for pos, line in enumerate(raw.decode("utf-8-sig").replace("\r\n", "\n").split("\n"), 1):
+        visible = not comment and not fence
+        match = re.match(r"^\s*(?:(?:>|[-*+](?=\s)|\d+[.)](?=\s))\s*)*(`{3,}|~{3,})(.*)$", line)
+        if fence:
+            if match and match[1].startswith(fence) and not match[2].strip():
                 fence = None
+        elif match and not comment:
+            fence = match[1]
+        else:
+            for token in re.findall(r"<!--|-->", line):
+                comment = token == "<!--"
+        yield pos, line, visible
+
+
+def blocks(raw):
+    start = None
+    for pos, line, visible in markdown_lines(raw):
+        if start is not None:
+            if line == "```":
+                yield start, decode("\n".join(body))
+                start = None
+            else:
+                body.append(line)
+        elif line == MARKER and visible:
+            start = pos
+            body = []
+        elif re.search(r"(?:`{3,}|~{3,})\s*ymas-record", line, re.IGNORECASE):
+            raise ValueError("unsupported or nested record marker")
     require(start is None, "incomplete record")
 
 
 def index(root, owners):
     require(0 < len(owners) <= 32, "provide 1..32 owners")
     hashes, records, retired = {}, {}, set()
+    ids, spellings = set(), {}
     for path in sorted(owners):
         require(path.endswith(".md") and path not in hashes, "owner must be distinct Markdown")
         raw = load(root, path)
@@ -243,7 +317,10 @@ def index(root, owners):
             count += 1
             validate(item)
             key = item["id"]
-            require(key not in records and len(records) < MAX_ITEMS, "duplicate ID or too many records")
+            require(key.casefold() not in ids and len(records) < MAX_ITEMS, "duplicate ID or too many records")
+            ids.add(key.casefold())
+            topic = item["topic"]
+            require(spellings.setdefault(topic.casefold(), topic) == topic, "inconsistent topic spelling")
             records[key] = dict(item, origin={"path": path, "line": line})
         require(count, "no records in " + path)
     for item in records.values():
@@ -268,13 +345,17 @@ def index(root, owners):
 
 def stopped(row):
     return (row["status"] in ("blocked", "paused", "conflict")
-            or row["blocked"] != "none" or row["acceptance"] == "rejected")
+            or row["blocked"] != "none" or row["acceptance"] == "rejected" or bool(row.get("rejections")))
 
 
 def current_view(row, conflicts):
     if row["topic"] in conflicts:
         return "conflict"
     return "blocked" if stopped(row) else "current"
+
+
+def reader_digest():
+    return digest(Path(__file__).read_bytes())
 
 
 def snapshot(root, owners, query="", limit=5, history=False):
@@ -290,7 +371,7 @@ def snapshot(root, owners, query="", limit=5, history=False):
     for key, row in records.items():
         if key not in retired and stopped(row):
             stops.append({name: row[name] for name in ("id", "topic", "status", "operation", "blocked",
-                                                       "owner", "acceptance", "origin")})
+                                                       "owner", "acceptance", "origin", "build", "rejections") if name in row})
         if key in retired and not history:
             continue
         if lineage:
@@ -301,7 +382,7 @@ def snapshot(root, owners, query="", limit=5, history=False):
         state = "historical-unchecked" if key in retired else current_view(row, conflicts)
         results.append(dict(row, view=state))
     results.sort(key=lambda row: (row["view"] != "historical-unchecked", row["time"], row["id"]), reverse=True)
-    return dict(format="ymas-view-v2", owners=hashes, conflicts=conflicts, stops=stops,
+    return dict(format="ymas-view-v3", reader_sha256=reader_digest(), owners=hashes, conflicts=conflicts, stops=stops,
                 query=query, limit=limit, history=history, matches=len(results), rows=results[:limit])
 
 
@@ -319,7 +400,10 @@ def main():
     parser.add_argument("--query", default="")
     parser.add_argument("--limit", type=int, default=5)
     parser.add_argument("--history", action="store_true")
+    parser.add_argument("--expect-reader-sha256")
     args = parser.parse_args()
+    if args.expect_reader_sha256 is not None:
+        require(reader_digest() == args.expect_reader_sha256, "reader revision mismatch")
     root = args.root.resolve(strict=True)
     if args.mode == "prepare":
         require(not args.owners, "prepare takes a draft on stdin")

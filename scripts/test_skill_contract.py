@@ -12,7 +12,7 @@ class SkillContractTest(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         version = json.loads((root / "plugin.json").read_text(encoding="utf-8"))["version"]
         skills = {path.parent.name for path in (root / "skills").glob("*/SKILL.md")}
-        self.assertEqual(version, "0.6.0")
+        self.assertEqual(version, "0.7.0")
         self.assertEqual(len(skills), 9)
         verify_skill_contract(version, skills)
         with self.assertRaisesRegex(RuntimeError, "9 documented skills"):
@@ -46,7 +46,7 @@ class SkillContractTest(unittest.TestCase):
         verify_skill_contract("0.5.0", SKILLS_BY_VERSION["0.5.0"])
         with self.assertRaisesRegex(RuntimeError, "9 documented skills"):
             verify_skill_contract("0.5.2", SKILLS_BY_VERSION["0.5.2"] | {"unrelated"})
-        for version in ("0.5.3", "0.6.0"):
+        for version in ("0.5.3", "0.6.0", "0.7.0"):
             with self.assertRaisesRegex(RuntimeError, "9 documented skills"):
                 verify_skill_contract(version, SKILLS_BY_VERSION[version] | {"unrelated"})
         with self.assertRaisesRegex(RuntimeError, "No documented skill contract"):
